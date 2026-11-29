@@ -43,11 +43,7 @@ class LoginActivity : BaseActivity() {
         val playSplash = savedInstanceState == null && !returnResult && SplashTicket.consumeColdStart() && animationsEnabled
         // FR-AUTH-03：已登入直接進 P3，不顯示 P1
         if (!returnResult && vm.isLoggedIn) {
-            if (playSplash) {
-                SplashTicket.show(this, fadeOut = false) { goToSearch(fade = true) }
-            } else {
-                goToSearch()
-            }
+            goToSearch(splash = playSplash)
             return
         }
 
@@ -105,14 +101,15 @@ class LoginActivity : BaseActivity() {
     }
 
     /** P1 → P3，清除堆疊（規格 4.10；FR-AUTH-02 AC：返回鍵不會回到 P1） */
-    private fun goToSearch(fade: Boolean = false) {
+    private fun goToSearch(splash: Boolean = false) {
         startActivity(
             Intent(this, MainActivity::class.java)
+                .putExtra(MainActivity.EXTRA_SPLASH, splash)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK),
         )
-        // AN-01 結尾淡入首頁
+        // AN-01 在首頁上播，這裡不要再有轉場
         @Suppress("DEPRECATION")
-        if (fade) overridePendingTransition(android.R.anim.fade_in, R.anim.splash_hold)
+        if (splash) overridePendingTransition(0, 0)
         finish()
     }
 

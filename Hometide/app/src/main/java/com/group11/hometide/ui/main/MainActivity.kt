@@ -10,6 +10,7 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.app.commitNow
 import com.group11.hometide.R
 import com.group11.hometide.databinding.ActivityMainBinding
+import com.group11.hometide.ui.auth.SplashTicket
 import com.group11.hometide.ui.base.BaseActivity
 import com.group11.hometide.ui.base.ExpandTransition
 import com.group11.hometide.ui.highway.HighwayFragment
@@ -36,6 +37,7 @@ class MainActivity : BaseActivity() {
         // 重建時 FragmentManager 與 BottomNavigationView 會自行還原狀態
         if (savedInstanceState == null) switchTo(R.id.navSearch, animate = false)
         handleIntent(intent)
+        if (savedInstanceState == null && intent.getBooleanExtra(EXTRA_SPLASH, false)) SplashTicket.show(this) // AN-01
 
         binding.bottomNav.setOnItemSelectedListener { item ->
             switchTo(item.itemId, animate = true)
@@ -114,6 +116,9 @@ class MainActivity : BaseActivity() {
     }
 
     companion object {
+        /** 冷啟動且已登入：首頁上播 AN-01 */
+        const val EXTRA_SPLASH = "splash"
+
         private const val EXTRA_OPEN_REMINDERS = "open_reminders"
 
         /** 提醒通知的點擊目的地（FR-RMD-03） */
