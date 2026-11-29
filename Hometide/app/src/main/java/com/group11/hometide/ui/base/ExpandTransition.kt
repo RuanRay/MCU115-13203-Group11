@@ -4,6 +4,7 @@ import android.animation.ValueAnimator
 import android.app.Activity
 import android.app.ActivityOptions
 import android.content.Intent
+import android.os.Build
 import android.view.View
 import android.view.Window
 import java.lang.ref.WeakReference
@@ -21,6 +22,8 @@ object ExpandTransition {
     private const val NAME = "route_ticket"
     private const val ENTER_MS = 300L
     private const val RETURN_MS = 250L
+    private const val TRANSLUCENT_MS = 1_500L // 含結果頁啟動時間
+    private const val EXTRA_EXPAND = "expand"
     private var last: WeakReference<View>? = null
 
     fun enableExpandExit(activity: Activity) {
@@ -30,6 +33,7 @@ object ExpandTransition {
     }
 
     fun enableExpandEnter(activity: Activity) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R || !activity.intent.getBooleanExtra(EXTRA_EXPAND, false)) return
         activity.window.requestFeature(Window.FEATURE_ACTIVITY_TRANSITIONS)
         activity.findViewById<View>(android.R.id.content).transitionName = NAME
         activity.setEnterSharedElementCallback(MaterialContainerTransformSharedElementCallback())
@@ -39,6 +43,9 @@ object ExpandTransition {
             duration = ENTER_MS
             setAllContainerColors(background)
         }
+        // 展開期間保持半透明，底下的頁面才會繼續繪製；否則會露出黑底約 0.3 秒（實測 8 次有 7 次，改後 0 次）
+        activity.setTranslucent(true)
+        activity.window.decorView.postDelayed({ if (!activity.isDestroyed) activity.setTranslucent(false) }, TRANSLUCENT_MS)
         activity.window.sharedElementReturnTransition = MaterialContainerTransform().apply {
             addTarget(android.R.id.content)
             duration = RETURN_MS
@@ -46,9 +53,9 @@ object ExpandTransition {
         }
     }
 
-    /** [from] 為被點的車票；為 null 或動畫關閉時一般開啟 */
+    /** [from] 為被點的車票；為 null、動畫關閉、API 29 以下（無法執行期切換半透明，會露出黑底）時一般開啟 */
     fun startExpanding(activity: Activity, intent: Intent, from: View?) {
-        if (from == null || !from.isAttachedToWindow || !ValueAnimator.areAnimatorsEnabled()) {
+        if (from == null || !from.isAttachedToWindow || !ValueAnimator.areAnimatorsEnabled() || Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
             activity.startActivity(intent)
             return
         }
@@ -56,6 +63,7 @@ object ExpandTransition {
         last?.get()?.takeIf { it !== from }?.transitionName = null
         last = WeakReference(from)
         from.transitionName = NAME
+        intent.putExtra(EXTRA_EXPAND, true)
         activity.startActivity(intent, ActivityOptions.makeSceneTransitionAnimation(activity, from, NAME).toBundle())
     }
 }
