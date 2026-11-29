@@ -57,6 +57,7 @@ class ResultActivity : BaseActivity() {
     }
 
     private var scrolledToNow = false
+    private var reservingTrain: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         ExpandTransition.enableExpandEnter(this, savedInstanceState) // AN-03
@@ -106,6 +107,7 @@ class ResultActivity : BaseActivity() {
         binding.swipeRefresh.setColorSchemeResources(R.color.color_primary)
         binding.swipeRefresh.setProgressBackgroundColorSchemeResource(R.color.color_surface)
         binding.swipeRefresh.setOnRefreshListener { vm.refresh() }
+        binding.vTrainRefresh.attachTo(binding.swipeRefresh) // AN-12
         binding.layoutEmpty.btnRetry.setOnClickListener { vm.retry() }
 
         lifecycleScope.launch {
@@ -142,6 +144,8 @@ class ResultActivity : BaseActivity() {
                     vm.reminderMessages.collect { e ->
                         when (e) {
                             is ResultViewModel.ReminderEvent.Set -> {
+                                reservingTrain?.let { adapter.playReserved(binding.rvTimeline, it) } // AN-07
+                                reservingTrain = null
                                 showSnackbar(getString(R.string.reminder_set, e.beforeMin))
                                 askNotificationPermission() // FR-RMD-05：提醒建立後才說明並請求
                             }
@@ -195,7 +199,10 @@ class ResultActivity : BaseActivity() {
             this,
             t,
             item.reminder,
-            onSet = { min -> vm.setReminder(t, ReminderDialog.typeName(this, t), min) },
+            onSet = { min ->
+                reservingTrain = t.trainNo
+                vm.setReminder(t, ReminderDialog.typeName(this, t), min)
+            },
             onCancelReminder = { item.reminder?.let(vm::cancelReminder) },
         )
     }

@@ -73,7 +73,9 @@ class LoginActivity : BaseActivity() {
     }
 
     private fun submit() {
+        listOf(binding.etEmail, binding.etPassword).forEach { it.error = null } // 同樣的錯誤再次送出也要抖動（AN-16）
         vm.login(binding.etEmailInput.text?.toString().orEmpty(), binding.etPasswordInput.text?.toString().orEmpty())
+        (vm.state.value as? AuthUiState.FieldError)?.let(::render)
     }
 
     private fun render(state: AuthUiState) {

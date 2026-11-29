@@ -47,13 +47,15 @@ class RegisterActivity : BaseActivity() {
         binding.spOperator.setOnItemClickListener { _, _, position, _ -> selectedOperator = operators[position] }
 
         binding.btnRegister.setOnClickListener {
-            vm.register(
-                nickname = binding.etNicknameInput.text?.toString().orEmpty(),
-                email = binding.etEmailInput.text?.toString().orEmpty(),
-                password = binding.etPasswordInput.text?.toString().orEmpty(),
-                confirm = binding.etConfirmInput.text?.toString().orEmpty(),
-                operator = selectedOperator,
-            )
+            submit {
+                vm.register(
+                    nickname = binding.etNicknameInput.text?.toString().orEmpty(),
+                    email = binding.etEmailInput.text?.toString().orEmpty(),
+                    password = binding.etPasswordInput.text?.toString().orEmpty(),
+                    confirm = binding.etConfirmInput.text?.toString().orEmpty(),
+                    operator = selectedOperator,
+                )
+            }
         }
 
         lifecycleScope.launch {
@@ -64,6 +66,13 @@ class RegisterActivity : BaseActivity() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putString(KEY_OPERATOR, selectedOperator.name)
+    }
+
+    /** 同樣的錯誤再次送出也要抖動（AN-16）：狀態沒變不會重畫，先清掉、送出後自己重畫 */
+    private fun submit(register: () -> Unit) {
+        listOf(binding.etNickname, binding.etEmail, binding.etPassword, binding.etConfirm).forEach { it.error = null }
+        register()
+        (vm.state.value as? AuthUiState.FieldError)?.let(::render)
     }
 
     private fun render(state: AuthUiState) {

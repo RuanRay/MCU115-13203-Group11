@@ -31,6 +31,11 @@ class FavoritesFragment : Fragment(R.layout.fragment_favorites) {
 
     private var openedTicket: View? = null
 
+    override fun onDestroyView() {
+        openedTicket = null
+        super.onDestroyView()
+    }
+
     private companion object {
         const val DELETE_MS = 220L
     }

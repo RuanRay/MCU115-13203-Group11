@@ -133,7 +133,7 @@
         android:layout_marginTop="12dp"
         android:layout_weight="1">
 
-        <!-- 8. 下拉重新整理（小火車指示器 AN-12 於 7-3）；6–7. 時間軸列表、「現在」線（NowLineDecoration） -->
+        <!-- 8. 下拉重新整理（小火車指示器 AN-12）；6–7. 時間軸列表、「現在」線（NowLineDecoration） -->
         <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
             android:id="@+id/swipeRefresh"
             android:layout_width="match_parent"
@@ -147,6 +147,13 @@
                 android:paddingBottom="24dp"
                 app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager" />
         </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
+
+        <com.group11.hometide.ui.widget.TrainRefreshView
+            android:id="@+id/vTrainRefresh"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/train_refresh_height"
+            android:importantForAccessibility="no"
+            android:visibility="invisible" />
 
         <!-- 載入中：3 張骨架車票（FR-RES-06） -->
         <com.group11.hometide.ui.widget.ShimmerLayout

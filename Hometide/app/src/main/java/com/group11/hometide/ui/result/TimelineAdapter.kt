@@ -1,11 +1,15 @@
 package com.group11.hometide.ui.result
 
+import android.animation.Keyframe
+import android.animation.ObjectAnimator
+import android.animation.PropertyValuesHolder
 import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.drawable.GradientDrawable
 import android.view.LayoutInflater
+import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
 import androidx.annotation.ColorRes
@@ -68,6 +72,15 @@ class TimelineAdapter(
         // 重用的列可能還在播 AN-14：先停下並還原
         listOf(b.tkTrain, b.vNode, b.tvHour).forEach { it.animate().cancel() }
         b.vDepartedStamp.resetStamp()
+        // 換成另一班車才收起「已預約」章（同一班更新內容時，章可能正在播）
+        val key = train.trainNo to train.departTime
+        if (b.root.getTag(R.id.vReservedStamp) != key) {
+            b.root.setTag(R.id.vReservedStamp, key)
+            cancelReserved(b)
+            b.vReservedStamp.resetStamp()
+            b.vReservedStamp.isVisible = false
+            b.btnRemind.rotation = 0f
+        }
 
         // FR-RES-03：已開出 → 車票與節點透明度 45%、隱藏提醒、蓋「已開出」章
         val alpha = if (departed) DEPARTED_ALPHA else 1f
@@ -83,6 +96,38 @@ class TimelineAdapter(
         b.tkTrain.setOnClickListener { onToggleDetail(train.trainNo) }
         b.tkTrain.asButtonForAccessibility()
         ViewCompat.setStateDescription(b.tkTrain, ctx.getString(if (item.expanded) R.string.fare_detail_expanded else R.string.fare_detail_collapsed))
+    }
+
+    /** AN-07：設定提醒成功。鈴鐺搖晃 400 ms，存根蓋「已預約」章，停 0.8 秒後淡出（實作者確認） */
+    fun playReserved(rv: RecyclerView, trainNo: String) {
+        val pos = currentList.indexOfFirst { it.train.trainNo == trainNo }
+        val b = (rv.findViewHolderForAdapterPosition(pos) as? Holder)?.binding ?: return
+        if (!ValueAnimator.areAnimatorsEnabled()) return
+        val angles = listOf(0f to 0f, .15f to 14f, .3f to -12f, .5f to 9f, .7f to -6f, .85f to 3f, 1f to 0f)
+        cancelReserved(b)
+        b.btnRemind.pivotX = b.btnRemind.width / 2f
+        b.btnRemind.pivotY = 0f
+        ObjectAnimator.ofPropertyValuesHolder(
+            b.btnRemind,
+            PropertyValuesHolder.ofKeyframe(View.ROTATION, *angles.map { (t, v) -> Keyframe.ofFloat(t, v) }.toTypedArray()),
+        ).setDuration(RING_MS).also { b.btnRemind.setTag(R.id.btnRemind, it) }.start()
+        val stamp = b.vReservedStamp
+        stamp.alpha = 0f
+        stamp.isVisible = true
+        stamp.playStampAnimation(RING_MS)
+        val fade = Runnable {
+            stamp.animate().alpha(0f).setStartDelay(0).setDuration(RESERVED_FADE_MS).setInterpolator(null)
+                .withEndAction { stamp.isVisible = false }.start()
+        }
+        stamp.setTag(R.id.vReservedStamp, fade)
+        stamp.postDelayed(fade, RING_MS + STAMP_TOTAL_MS + RESERVED_HOLD_MS)
+    }
+
+    /** 這一列換成別班車，或重新設定提醒：停掉上一次的鈴鐺與淡出計時 */
+    private fun cancelReserved(b: ItemTimelineTrainBinding) {
+        (b.btnRemind.getTag(R.id.btnRemind) as? ObjectAnimator)?.cancel()
+        b.btnRemind.rotation = 0f
+        (b.vReservedStamp.getTag(R.id.vReservedStamp) as? Runnable)?.let(b.vReservedStamp::removeCallbacks)
     }
 
     private var animateDeparture = false
@@ -179,15 +224,24 @@ class TimelineAdapter(
             a.train.trainNo == b.train.trainNo && a.train.departTime == b.train.departTime
         override fun areContentsTheSame(a: ResultViewModel.Item, b: ResultViewModel.Item) = a == b
         override fun getChangePayload(a: ResultViewModel.Item, b: ResultViewModel.Item): Any? =
-            if (a.status != TrainStatus.Departed && b.status == TrainStatus.Departed) DEPARTED else null
+            when {
+                a.status != TrainStatus.Departed && b.status == TrainStatus.Departed -> DEPARTED
+                a.reminder != b.reminder -> REMINDER // 有 payload 才會沿用同一列，AN-07 不被換列打斷
+                else -> null
+            }
     }
 
     private companion object {
         const val DEPARTED_ALPHA = 0.45f
         const val DEPARTED = "departed"
+        const val REMINDER = "reminder"
+        const val RING_MS = 400L
+        const val RESERVED_HOLD_MS = 800L
+        const val RESERVED_FADE_MS = 200L
         const val FADE_DELAY_MS = 450L // 等「現在」線移過去
         const val FADE_MS = 300L
         const val STAMP_DELAY_MS = 150L
+        const val STAMP_TOTAL_MS = 220L
         const val LINE_BREAK = "\n"
     }
 }

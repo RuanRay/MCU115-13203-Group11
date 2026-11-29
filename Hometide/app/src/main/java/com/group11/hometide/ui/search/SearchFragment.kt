@@ -1,6 +1,7 @@
 package com.group11.hometide.ui.search
 
 import android.animation.ObjectAnimator
+import android.animation.PropertyValuesHolder
 import android.animation.ValueAnimator
 import android.graphics.drawable.ColorDrawable
 import androidx.core.animation.doOnEnd
@@ -43,6 +44,7 @@ import com.group11.hometide.util.labelRes
 import com.group11.hometide.util.passengerText
 import com.group11.hometide.util.monthDayWeekday
 import kotlinx.coroutines.launch
+import kotlin.math.floor
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -107,6 +109,37 @@ class SearchFragment : Fragment(R.layout.fragment_search) {
             }
         }
     }
+
+    /** AN-09：按鈕旋轉 180°；站名左右交錯換位，途中起站往上、迄站往下，不會疊在一起（實作者確認） */
+    private fun playSwap(b: FragmentSearchBinding) {
+        if (!ValueAnimator.areAnimatorsEnabled()) return
+        listOf(b.actvOrigin, b.actvDest).forEach {
+            it.translationX = 0f
+            it.translationY = 0f
+        }
+        // 連點時也停在 180° 的倍數
+        b.btnSwap.animate().rotation((floor(b.btnSwap.rotation / SWAP_ROTATION) + 1) * SWAP_ROTATION).setDuration(SWAP_MS).start()
+        // 起站靠左、迄站靠右，文字已經互換：以文字實際的位置計算從哪裡滑過來
+        fun width(v: TextView) = v.paint.measureText(v.text.toString())
+        val left = b.actvOrigin.left + b.actvOrigin.paddingLeft
+        val right = b.actvDest.right - b.actvDest.paddingRight
+        val lift = resources.getDimension(R.dimen.swap_lift)
+        // 文字已經互換：各自從對方的位置滑回來；連點時先停掉上一次
+        swapAnimators.forEach { it.cancel() }
+        val moves = listOf(
+            Triple(b.actvOrigin, right - width(b.actvOrigin) - left, -lift),
+            Triple(b.actvDest, left - (right - width(b.actvDest)), lift),
+        ).filter { (v, _, _) -> v.text.isNotEmpty() }
+        swapAnimators = moves.map { (v, from, up) ->
+            ObjectAnimator.ofPropertyValuesHolder(
+                v,
+                PropertyValuesHolder.ofFloat(View.TRANSLATION_X, from, 0f),
+                PropertyValuesHolder.ofFloat(View.TRANSLATION_Y, 0f, up, 0f),
+            ).setDuration(SWAP_MS).apply { start() }
+        }
+    }
+
+    private var swapAnimators: List<ObjectAnimator> = emptyList()
 
     /** AN-05：撕下存根後才查詢；撕票中再點不反應 */
     private fun tearAndSearch(card: FavoriteCard, ticket: View) {
@@ -215,8 +248,7 @@ class SearchFragment : Fragment(R.layout.fragment_search) {
             val origin = b.actvOrigin.text.toString()
             b.actvOrigin.setText(b.actvDest.text, false)
             b.actvDest.setText(origin, false)
-            // AN-09：交換按鈕旋轉 180°
-            if (ValueAnimator.areAnimatorsEnabled()) b.btnSwap.animate().rotationBy(SWAP_ROTATION).setDuration(SWAP_MS).start()
+            playSwap(b)
         }
 
         // NFR-07：文字樣式的按鈕，讀屏時仍讀成「按鈕」
@@ -283,7 +315,7 @@ class SearchFragment : Fragment(R.layout.fragment_search) {
         const val COL_NAME = "name_zh"
         const val REQUEST_PASSENGERS = "search_passengers"
         const val SWAP_ROTATION = 180f
-        const val SWAP_MS = 250L
+        const val SWAP_MS = 300L
         const val HIGHLIGHT_ALPHA = 90 // 芥末黃半透明疊在車票上
         const val HIGHLIGHT_MS = 1_000L
     }

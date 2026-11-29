@@ -6,6 +6,8 @@ import android.app.ActivityOptions
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
+import android.transition.Transition
+import android.transition.TransitionListenerAdapter
 import android.view.View
 import android.view.Window
 import java.lang.ref.WeakReference
@@ -23,7 +25,7 @@ object ExpandTransition {
     private const val NAME = "route_ticket"
     private const val ENTER_MS = 300L
     private const val RETURN_MS = 250L
-    private const val TRANSLUCENT_MS = 1_500L // 含結果頁啟動時間
+    private const val TRANSLUCENT_MAX_MS = 3_000L
     private const val EXTRA_EXPAND = "expand"
     private var last: WeakReference<View>? = null
 
@@ -48,7 +50,16 @@ object ExpandTransition {
         }
         // 展開期間保持半透明，底下的頁面才會繼續繪製；否則會露出黑底約 0.3 秒（實測 8 次有 7 次，改後 0 次）
         activity.setTranslucent(true)
-        activity.window.decorView.postDelayed({ if (!activity.isFinishing && !activity.isDestroyed) activity.setTranslucent(false) }, TRANSLUCENT_MS)
+        val restore = Runnable { if (!activity.isFinishing && !activity.isDestroyed) activity.setTranslucent(false) }
+        activity.window.decorView.postDelayed(restore, TRANSLUCENT_MAX_MS) // 保底：轉場沒有播放時
+        activity.window.sharedElementEnterTransition.addListener(object : TransitionListenerAdapter() {
+            override fun onTransitionCancel(transition: Transition) = onTransitionEnd(transition)
+
+            override fun onTransitionEnd(transition: Transition) {
+                activity.window.decorView.removeCallbacks(restore)
+                activity.window.decorView.post(restore)
+            }
+        })
         activity.window.sharedElementReturnTransition = MaterialContainerTransform().apply {
             addTarget(android.R.id.content)
             duration = RETURN_MS

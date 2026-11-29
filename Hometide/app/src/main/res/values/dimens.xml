@@ -85,4 +85,8 @@
     <dimen name="splash_machine_height">88dp</dimen>
     <dimen name="splash_stub_width">64dp</dimen>
     <dimen name="splash_offset">80dp</dimen>
+    <!-- AN-09 站名交錯的上下位移、AN-07 存根章的右邊距、AN-12 小火車高度 -->
+    <dimen name="swap_lift">18dp</dimen>
+    <dimen name="reserved_stamp_margin">14dp</dimen>
+    <dimen name="train_refresh_height">48dp</dimen>
 </resources>

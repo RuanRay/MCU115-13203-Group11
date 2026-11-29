@@ -149,6 +149,18 @@
             android:visibility="gone"
             app:stampColor="red"
             app:stampText="@string/stamp_departed" />
+
+        <!-- 設定提醒後短暫蓋在存根上（AN-07，實作者確認） -->
+        <com.group11.hometide.ui.widget.StampView
+            android:id="@+id/vReservedStamp"
+            android:layout_width="@dimen/stamp_size"
+            android:layout_height="@dimen/stamp_size"
+            android:layout_gravity="center_vertical|end"
+            android:layout_marginEnd="@dimen/reserved_stamp_margin"
+            android:importantForAccessibility="no"
+            android:visibility="gone"
+            app:stampColor="red"
+            app:stampText="@string/stamp_reserved" />
         </FrameLayout>
 
         <!-- 票價明細（FR-RES-07；result_fare_detail.png）：點車票本體展開，可同時展開多張 -->
