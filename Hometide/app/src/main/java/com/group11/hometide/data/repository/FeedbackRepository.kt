@@ -83,7 +83,7 @@ class FeedbackRepository(
         val dto = text?.let { runCatching { gson.fromJson(it, AiDto::class.java) }.getOrNull() }
         val category = FeedbackCategory.entries.firstOrNull { it.name == dto?.category }
         val sentiment = Sentiment.entries.firstOrNull { it.name == dto?.sentiment }
-        val summary = dto?.summary?.trim()?.take(SUMMARY_MAX)?.ifEmpty { null }
+        val summary = dto?.summary?.trim()?.take(SUMMARY_MAX)?.let { if (it.lastOrNull()?.isHighSurrogate() == true) it.dropLast(1) else it }?.ifEmpty { null }
         val updated = if (category != null && sentiment != null && summary != null) {
             fb.copy(aiCategory = category, aiSentiment = sentiment, aiSummary = summary, aiStatus = AiStatus.DONE)
         } else {

@@ -29,7 +29,8 @@ object SplashTicket {
     private const val BUZZ_LEAD_MS = 120L // 機器先震、再出票
     private const val HOLD_MS = 150L
     private const val FADE_MS = 250L
-    private const val FOCUS_TIMEOUT_MS = 3_000L
+    private const val FOCUS_TIMEOUT_MS = 1_500L
+    private const val MAX_SHOW_MS = 5_500L
     private const val SMOOTH_FRAMES = 6
     private const val SMOOTH_GAP_NS = 34_000_000L
     private const val SMOOTH_TIMEOUT_MS = 2_000L
@@ -56,6 +57,8 @@ object SplashTicket {
         }
         b.root.viewTreeObserver.addOnWindowFocusChangeListener { focused -> if (focused) start.run() }
         b.root.postDelayed(start, FOCUS_TIMEOUT_MS)
+        // 覆蓋層會擋住觸控：無論如何到時間就移除
+        b.root.postDelayed({ content.removeView(b.root) }, MAX_SHOW_MS)
     }
 
     /** 首頁載入會卡住主執行緒約 0.5～0.8 秒（實測），先等連續 [SMOOTH_FRAMES] 格順暢再播，最多等 [SMOOTH_TIMEOUT_MS] */

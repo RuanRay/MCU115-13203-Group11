@@ -100,9 +100,13 @@ class AppContainer(private val context: Context) {
                 // 實作者確認：每批最多等 30 秒，逾時視為失敗
                 withTimeout(FIRESTORE_BATCH_TIMEOUT_MS) {
                     val batch = firestore.batch()
-                    docs.forEach { batch.set(firestore.collection(collection).document(), it) }
+                    val refs = docs.map { doc -> firestore.collection(collection).document().also { batch.set(it, doc) } }
                     batch.commit().await()
+                    refs.map { it.id }
                 }
+            },
+            updateAi = { id, fields ->
+                withTimeout(FIRESTORE_BATCH_TIMEOUT_MS) { firestore.collection(SyncRepository.FEEDBACK).document(id).update(fields).await() }
             },
             online = { networkMonitor.online.value },
             markStarted = settingsStore::setLastSyncAt,

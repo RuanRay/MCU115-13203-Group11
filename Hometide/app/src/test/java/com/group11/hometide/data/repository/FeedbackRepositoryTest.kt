@@ -31,8 +31,13 @@ class FeedbackRepositoryTest {
         }
         override suspend fun pendingAi() = rows.filter { it.aiStatus == AiStatus.PENDING }
         override suspend fun unsynced(limit: Int) = rows.filter { !it.synced }.take(limit)
-        override suspend fun readyToUpload(limit: Int, pendingBefore: Long) =
-            rows.filter { !it.synced && (it.aiStatus != AiStatus.PENDING || it.createdAt < pendingBefore) }.take(limit)
+        override suspend fun dropFailedBackfill() {
+            rows.replaceAll { if (it.aiStatus == AiStatus.FAILED) it.copy(remoteId = null) else it }
+        }
+        override suspend fun toBackfill() = rows.filter { it.synced && it.remoteId != null && it.aiStatus == AiStatus.DONE }
+        override suspend fun setRemoteId(id: Long, remoteId: String?) {
+            rows.replaceAll { if (it.id == id) it.copy(remoteId = remoteId) else it }
+        }
         override suspend fun markSynced(ids: List<Long>) = Unit
     }
 
@@ -66,6 +71,13 @@ class FeedbackRepositoryTest {
         val fb = submitAndAnalyze()
         assertEquals(30, fb.aiSummary?.length)
         assertFalse(FeedbackRules.matches(fb))
+    }
+
+    /** 第 30、31 個字元剛好是一個 emoji：不可留下半個 */
+    @Test
+    fun summary_doesNotSplitEmoji() {
+        reply = { """{"category":"OTHER","sentiment":"POSITIVE","summary":"${"字".repeat(29)}\uD83D\uDE00"}""" }
+        assertEquals("字".repeat(29), submitAndAnalyze().aiSummary)
     }
 
     /** 連線失敗維持 PENDING（SyncService 補做）；格式錯誤為 FAILED（隱藏卡片） */

@@ -14,6 +14,7 @@ import androidx.lifecycle.ProcessLifecycleOwner
 import com.group11.hometide.HometideApp
 import com.group11.hometide.R
 import com.group11.hometide.util.NotificationChannels
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -27,10 +28,14 @@ import kotlinx.coroutines.launch
 class SyncService : Service() {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    @Volatile private var running = false
+
+    // 以下三個都在 lock 內讀寫：收尾（停止服務）與新的啟動不可交錯，否則剛送出的回饋會漏傳
+    private val lock = Any()
+    private var running = false
 
     // 執行中又被觸發（例如同步到一半時送出回饋）：跑完再補一輪
-    @Volatile private var rerun = false
+    private var rerun = false
+    private var lastStartId = 0
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         // 10.1：5 秒內呼叫 startForeground
@@ -40,26 +45,42 @@ class SyncService : Service() {
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setSilent(true)
             .build()
-        ServiceCompat.startForeground(this, NOTIF_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
-        if (running) {
-            rerun = true
-        } else {
-            running = true
-            scope.launch {
-                try {
-                    do {
-                        rerun = false
-                        val failed = (application as HometideApp).container.syncRepository.runAll()
-                        if (failed.isNotEmpty()) Log.w(TAG, "Sync finished with failures: $failed")
-                    } while (rerun)
-                } finally {
-                    running = false
-                    ServiceCompat.stopForeground(this@SyncService, ServiceCompat.STOP_FOREGROUND_REMOVE)
-                    stopSelf()
-                }
+        synchronized(lock) {
+            lastStartId = startId
+            ServiceCompat.startForeground(this, NOTIF_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+            if (running) {
+                rerun = true
+            } else {
+                running = true
+                scope.launch { loop() }
             }
         }
         return START_NOT_STICKY
+    }
+
+    private suspend fun loop() {
+        do {
+            try {
+                val failed = (application as HometideApp).container.syncRepository.runAll()
+                if (failed.isNotEmpty()) Log.w(TAG, "Sync finished with failures: $failed")
+            } catch (e: CancellationException) {
+                throw e // onDestroy：服務已在結束
+            } catch (e: Exception) {
+                Log.w(TAG, "Sync failed ${e.javaClass.simpleName}")
+            }
+        } while (continueOrStop())
+    }
+
+    /** 有新的觸發就再跑一輪；沒有就在同一個 lock 內停止服務 */
+    private fun continueOrStop(): Boolean = synchronized(lock) {
+        rerun.also {
+            rerun = false
+            if (!it) {
+                running = false
+                ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+                stopSelf(lastStartId)
+            }
+        }
     }
 
     override fun onBind(intent: Intent?): IBinder? = null

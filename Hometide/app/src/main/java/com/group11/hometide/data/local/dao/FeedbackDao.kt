@@ -3,6 +3,7 @@ package com.group11.hometide.data.local.dao
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.Query
+import androidx.room.Transaction
 import com.group11.hometide.data.local.entity.AiStatus
 import com.group11.hometide.data.local.entity.Feedback
 import com.group11.hometide.data.local.entity.FeedbackCategory
@@ -27,12 +28,23 @@ interface FeedbackDao {
     @Query("SELECT * FROM feedback WHERE synced = 0 ORDER BY created_at LIMIT :limit")
     suspend fun unsynced(limit: Int): List<Feedback>
 
-    /** FR-FB-04：AI 已有結果（或失敗）才上傳；仍 PENDING 的等下次，[pendingBefore] 之前建立的不再等 */
-    @Query(
-        """SELECT * FROM feedback WHERE synced = 0 AND (ai_status != 'PENDING' OR created_at < :pendingBefore)
-           ORDER BY created_at LIMIT :limit""",
-    )
-    suspend fun readyToUpload(limit: Int, pendingBefore: Long): List<Feedback>
+    /** 上傳成功：標記已同步；[remoteIds] 為需要之後補寫 AI 的（id → 雲端文件 ID） */
+    @Transaction
+    suspend fun markUploaded(ids: List<Long>, remoteIds: Map<Long, String>) {
+        markSynced(ids)
+        remoteIds.forEach { (id, remoteId) -> setRemoteId(id, remoteId) }
+    }
+
+    /** FR-FB-03：雲端那筆還沒有 AI 結果、本機已補做完成 */
+    @Query("SELECT * FROM feedback WHERE synced = 1 AND remote_id IS NOT NULL AND ai_status = 'DONE' ORDER BY created_at")
+    suspend fun toBackfill(): List<Feedback>
+
+    /** 上傳後 AI 才判定失敗：沒有結果可補，不再保留 */
+    @Query("UPDATE feedback SET remote_id = NULL WHERE ai_status = 'FAILED'")
+    suspend fun dropFailedBackfill()
+
+    @Query("UPDATE feedback SET remote_id = :remoteId WHERE id = :id")
+    suspend fun setRemoteId(id: Long, remoteId: String?)
 
     @Query("UPDATE feedback SET synced = 1 WHERE id IN (:ids)")
     suspend fun markSynced(ids: List<Long>)

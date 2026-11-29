@@ -21,4 +21,6 @@ data class Feedback(
     @ColumnInfo(name = "app_version") val appVersion: String,
     @ColumnInfo(name = "created_at") val createdAt: Long,
     @ColumnInfo(defaultValue = "0") val synced: Boolean = false,
+    /** 雲端文件 ID：只有上傳時 AI 欄位是空的才記，補寫 AI 成功後清掉（v5，實作者確認） */
+    @ColumnInfo(name = "remote_id") val remoteId: String? = null,
 )
