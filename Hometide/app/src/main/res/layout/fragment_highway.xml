@@ -54,6 +54,7 @@
         <!-- 離線橫幅（FR-HWY-05） -->
         <TextView
             android:id="@+id/tvOfflineBanner"
+            android:accessibilityLiveRegion="polite"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
@@ -217,7 +218,7 @@
         </LinearLayout>
 
         <!-- 載入中：骨架車票（AN-11 閃光於 7-3） -->
-        <LinearLayout
+        <com.group11.hometide.ui.widget.ShimmerLayout
             android:id="@+id/layoutHwySkeleton"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -236,7 +237,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="0dp" />
-        </LinearLayout>
+        </com.group11.hometide.ui.widget.ShimmerLayout>
 
         <!-- 查看路況的結果 -->
         <LinearLayout

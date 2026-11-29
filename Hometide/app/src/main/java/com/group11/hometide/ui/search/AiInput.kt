@@ -1,6 +1,5 @@
 package com.group11.hometide.ui.search
 
-import android.content.res.ColorStateList
 import android.view.inputmethod.EditorInfo
 import android.widget.EditText
 import androidx.core.content.ContextCompat
@@ -12,6 +11,8 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.google.android.material.button.MaterialButton
 import com.group11.hometide.R
 import com.group11.hometide.data.repository.TripDraft
+import com.group11.hometide.ui.base.hideDots
+import com.group11.hometide.ui.base.showDots
 import com.group11.hometide.ui.result.ResultActivity
 import com.group11.hometide.ui.widget.BouncingDotsDrawable
 import kotlinx.coroutines.launch
@@ -45,16 +46,10 @@ fun Fragment.bindAiInput(
                     input.isEnabled = !busy
                     if (busy) {
                         button.minWidth = button.width // 文字換成三點時寬度不跳動
-                        button.text = null
-                        button.icon = dots
-                        button.iconTint = ColorStateList.valueOf(dotColor)
-                        button.iconGravity = MaterialButton.ICON_GRAVITY_TEXT_START
-                        button.iconPadding = 0
+                        button.showDots(dots)
                         button.contentDescription = getString(R.string.ai_parsing_desc)
-                        dots.start()
                     } else {
-                        dots.stop()
-                        button.icon = null
+                        button.hideDots()
                         button.text = label
                         button.contentDescription = null
                     }

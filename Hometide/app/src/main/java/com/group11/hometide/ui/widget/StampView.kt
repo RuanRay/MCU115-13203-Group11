@@ -83,6 +83,15 @@ class StampView @JvmOverloads constructor(
         }
     }
 
+    /** 停止蓋章並回到原樣（列表重用時） */
+    fun resetStamp() {
+        animate().setListener(null).cancel()
+        scaleX = 1f
+        scaleY = 1f
+        alpha = 1f
+        rotation = resources.getInteger(R.integer.stamp_rotation_status).toFloat()
+    }
+
     /**
      * 蓋章（AN-07、AN-04、AN-10 共用，220 ms）：從 1.8 倍、偏轉 -18° 落下到原本角度，並觸發觸覺回饋（5.4 共同原則）。
      * 系統「移除動畫」時直接顯示。
@@ -90,7 +99,7 @@ class StampView @JvmOverloads constructor(
     fun playStampAnimation(startDelayMs: Long = 0L) {
         val endRotation = resources.getInteger(R.integer.stamp_rotation_status).toFloat()
         if (!ValueAnimator.areAnimatorsEnabled()) {
-            alpha = 1f
+            resetStamp()
             return
         }
         scaleX = STAMP_FROM_SCALE

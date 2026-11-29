@@ -60,6 +60,7 @@
     <!-- 3. 離線橫幅（FR-OFF-01）：芥末黃橫幅；滑下動畫 AN-16 於 7-3 -->
     <TextView
         android:id="@+id/tvOfflineBanner"
+        android:accessibilityLiveRegion="polite"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
@@ -148,7 +149,7 @@
         </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
 
         <!-- 載入中：3 張骨架車票（FR-RES-06） -->
-        <LinearLayout
+        <com.group11.hometide.ui.widget.ShimmerLayout
             android:id="@+id/layoutSkeleton"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -160,7 +161,7 @@
             <include layout="@layout/item_ticket_skeleton" />
 
             <include layout="@layout/item_ticket_skeleton" />
-        </LinearLayout>
+        </com.group11.hometide.ui.widget.ShimmerLayout>
 
         <!-- 9. 空狀態／錯誤狀態 -->
         <include

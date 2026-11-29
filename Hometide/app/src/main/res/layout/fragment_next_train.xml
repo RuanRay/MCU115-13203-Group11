@@ -57,6 +57,7 @@
             <!-- 離線橫幅（FR-NEXT-06：離線時顯示快取） -->
             <TextView
                 android:id="@+id/tvOfflineBanner"
+                android:accessibilityLiveRegion="polite"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"

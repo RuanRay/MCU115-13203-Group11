@@ -31,7 +31,7 @@ class LoginPromptDialog : DialogFragment() {
             setFragmentResult(REQUEST_KEY, Bundle.EMPTY)
             dismiss()
         }
-        // TODO(第 7 週)：「會員限定」章播放 AN-07 蓋章動畫
+        if (savedInstanceState == null) binding.stampMembersOnly.post { binding.stampMembersOnly.playStampAnimation() } // AN-07 的蓋章
         return Dialog(requireContext()).apply {
             requestWindowFeature(Window.FEATURE_NO_TITLE)
             setContentView(binding.root)

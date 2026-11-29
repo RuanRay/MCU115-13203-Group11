@@ -1,5 +1,6 @@
 package com.group11.hometide.ui.result
 
+import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.res.ColorStateList
@@ -64,6 +65,10 @@ class TimelineAdapter(
             b.chipFacilities.addView(tag)
         }
 
+        // 重用的列可能還在播 AN-14：先停下並還原
+        listOf(b.tkTrain, b.vNode, b.tvHour).forEach { it.animate().cancel() }
+        b.vDepartedStamp.resetStamp()
+
         // FR-RES-03：已開出 → 車票與節點透明度 45%、隱藏提醒、蓋「已開出」章
         val alpha = if (departed) DEPARTED_ALPHA else 1f
         b.tkTrain.alpha = alpha
@@ -78,6 +83,27 @@ class TimelineAdapter(
         b.tkTrain.setOnClickListener { onToggleDetail(train.trainNo) }
         b.tkTrain.asButtonForAccessibility()
         ViewCompat.setStateDescription(b.tkTrain, ctx.getString(if (item.expanded) R.string.fare_detail_expanded else R.string.fare_detail_collapsed))
+    }
+
+    private var animateDeparture = false
+
+    /** submitList 前呼叫：剛好只有一班開出才播 AN-14（同一畫面同時只播一個強調動畫），一次越過多班時直接切換 */
+    fun prepareDeparture(items: List<ResultViewModel.Item>) {
+        val before = currentList.filter { it.status != TrainStatus.Departed }.map { it.train.trainNo to it.train.departTime }.toSet()
+        val count = items.count { it.status == TrainStatus.Departed && (it.train.trainNo to it.train.departTime) in before }
+        if (count > 0) animateDeparture = count == 1
+    }
+
+    /** AN-14：被「現在」線越過的那一刻，先維持原樣再變淡（300 ms），接著蓋「已開出」章 */
+    override fun onBindViewHolder(holder: Holder, position: Int, payloads: MutableList<Any>) {
+        onBindViewHolder(holder, position)
+        if (DEPARTED !in payloads || !animateDeparture || !ValueAnimator.areAnimatorsEnabled()) return
+        val b = holder.binding
+        listOf(b.tkTrain, b.vNode, b.tvHour).forEach {
+            it.alpha = 1f
+            it.animate().alpha(DEPARTED_ALPHA).setStartDelay(FADE_DELAY_MS).setDuration(FADE_MS).start()
+        }
+        b.vDepartedStamp.playStampAnimation(FADE_DELAY_MS + STAMP_DELAY_MS)
     }
 
     /**
@@ -152,10 +178,16 @@ class TimelineAdapter(
         override fun areItemsTheSame(a: ResultViewModel.Item, b: ResultViewModel.Item) =
             a.train.trainNo == b.train.trainNo && a.train.departTime == b.train.departTime
         override fun areContentsTheSame(a: ResultViewModel.Item, b: ResultViewModel.Item) = a == b
+        override fun getChangePayload(a: ResultViewModel.Item, b: ResultViewModel.Item): Any? =
+            if (a.status != TrainStatus.Departed && b.status == TrainStatus.Departed) DEPARTED else null
     }
 
     private companion object {
         const val DEPARTED_ALPHA = 0.45f
+        const val DEPARTED = "departed"
+        const val FADE_DELAY_MS = 450L // 等「現在」線移過去
+        const val FADE_MS = 300L
+        const val STAMP_DELAY_MS = 150L
         const val LINE_BREAK = "\n"
     }
 }

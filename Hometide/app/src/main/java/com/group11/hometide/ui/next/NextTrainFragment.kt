@@ -30,6 +30,11 @@ import com.group11.hometide.ui.base.ExpandTransition
 import com.group11.hometide.util.labelRes
 import com.group11.hometide.util.passengerText
 import com.group11.hometide.util.priceText
+import android.animation.ObjectAnimator
+import android.animation.ValueAnimator
+import com.group11.hometide.ui.widget.flipTo
+import com.group11.hometide.ui.widget.pulseAnimator
+import com.group11.hometide.ui.widget.showBanner
 import com.group11.hometide.ui.search.AiQueryViewModel
 import com.group11.hometide.ui.search.bindAiInput
 import kotlinx.coroutines.Job
@@ -122,18 +127,23 @@ class NextTrainFragment : Fragment(R.layout.fragment_next_train) {
 
     override fun onResume() {
         super.onResume()
+        updatePulse()
         if (!isHidden) startTicking()
     }
 
     override fun onPause() {
         stopTicking()
         super.onPause()
+        updatePulse()
+        finishFlip()
     }
 
     // 分頁以 show／hide 切換：離開分頁就停止計時（FR-NEXT-03）
     override fun onHiddenChanged(hidden: Boolean) {
         super.onHiddenChanged(hidden)
+        updatePulse()
         if (hidden) {
+            finishFlip()
             stopTicking()
         } else {
             vm.refresh()
@@ -141,7 +151,54 @@ class NextTrainFragment : Fragment(R.layout.fragment_next_train) {
         }
     }
 
+    private var pulse: ObjectAnimator? = null
+    private var shownMinutes: Int? = null
+    private var shownTrain: Pair<String, String>? = null
+
+    /** FR-NEXT-03、AN-13：同一班車的分鐘數改變才翻牌；剩 5 分鐘以內變紅並輕微脈動 */
+    private fun renderCountdown(b: FragmentNextTrainBinding, minutes: Int?, train: Pair<String, String>?) {
+        val urgent = minutes != null && NextTrainViewModel.isUrgent(minutes)
+        val ctx = requireContext()
+        if (minutes != shownMinutes || train != shownTrain || b.tvMainCountdown.text.isEmpty()) {
+            val flip = train != null && train == shownTrain && !isHidden
+            shownMinutes = minutes
+            shownTrain = train
+            b.tvMainCountdown.flipTo(minutes?.toString() ?: getString(R.string.fare_unknown), flip) {
+                b.tvMainCountdown.setTextColor(ContextCompat.getColor(ctx, if (urgent) R.color.countdown_urgent else R.color.color_on_primary))
+            }
+        }
+        setPulse(b, urgent)
+    }
+
+    /** 翻牌途中離開：直接換成新的數字，不可停在翻到一半 */
+    private fun finishFlip() {
+        val b = binding ?: return
+        val minutes = shownMinutes ?: return
+        val color = if (NextTrainViewModel.isUrgent(minutes)) R.color.countdown_urgent else R.color.color_on_primary
+        b.tvMainCountdown.flipTo(minutes.toString(), false) { b.tvMainCountdown.setTextColor(ContextCompat.getColor(requireContext(), color)) }
+    }
+
+    /** 分頁隱藏或離開時停止，回來時依目前的分鐘數恢復 */
+    private fun updatePulse() {
+        binding?.let { setPulse(it, shownMinutes?.let(NextTrainViewModel::isUrgent) ?: false) }
+    }
+
+    private fun setPulse(b: FragmentNextTrainBinding, on: Boolean) {
+        if (on && !isHidden && isResumed && ValueAnimator.areAnimatorsEnabled()) {
+            if (pulse == null) pulse = pulseAnimator(b.tvMainCountdown).apply { start() }
+        } else {
+            pulse?.cancel()
+            pulse = null
+            b.tvMainCountdown.scaleX = 1f
+            b.tvMainCountdown.scaleY = 1f
+        }
+    }
+
     override fun onDestroyView() {
+        pulse?.cancel()
+        pulse = null
+        shownMinutes = null
+        shownTrain = null
         binding = null
         super.onDestroyView()
     }
@@ -182,7 +239,7 @@ class NextTrainFragment : Fragment(R.layout.fragment_next_train) {
         b.btnLogin.isVisible = s.isGuest
         b.btnGoSearch.setText(if (s.isGuest) R.string.btn_go_search else R.string.btn_go_search_favorite)
 
-        b.tvOfflineBanner.isVisible = s.cachedAt != null
+        b.tvOfflineBanner.showBanner(s.cachedAt != null)
         s.cachedAt?.let {
             b.tvOfflineBanner.text = getString(R.string.offline_banner, Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).format(BANNER_TIME))
         }
@@ -201,11 +258,8 @@ class NextTrainFragment : Fragment(R.layout.fragment_next_train) {
             s.tomorrowFirst != null -> getString(R.string.next_train_tomorrow, s.tomorrowFirst)
             else -> getString(R.string.next_train_none)
         }
-        b.tvMainCountdown.text = main?.minutes?.toString() ?: getString(R.string.fare_unknown)
         b.tvMainCountdownUnit.isVisible = main != null
-        // FR-NEXT-03：剩 5 分鐘以內數字變紅（脈動於 7-3）
-        val urgent = main != null && NextTrainViewModel.isUrgent(main.minutes)
-        b.tvMainCountdown.setTextColor(ContextCompat.getColor(ctx, if (urgent) R.color.countdown_urgent else R.color.color_on_primary))
+        renderCountdown(b, main?.minutes, main?.train?.let { it.trainNo to it.departTime })
         // FR-NEXT-01：「🔔 已設定提前 N 分鐘提醒」
         b.tvMainReminder.isVisible = main != null && s.mainReminder != null
         s.mainReminder?.let { b.tvMainReminder.text = getString(R.string.next_reminder_status, it.remindBeforeMin) }

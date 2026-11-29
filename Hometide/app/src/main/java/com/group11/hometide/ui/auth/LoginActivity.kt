@@ -17,6 +17,7 @@ import com.group11.hometide.databinding.ActivityLoginBinding
 import com.group11.hometide.ui.base.BaseActivity
 import com.group11.hometide.ui.base.showLoading
 import com.group11.hometide.ui.main.MainActivity
+import com.group11.hometide.ui.widget.setErrorWithShake
 import com.group11.hometide.util.DateUtils
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -79,8 +80,8 @@ class LoginActivity : BaseActivity() {
         binding.btnLogin.showLoading(state == AuthUiState.Loading, R.string.btn_login)
         binding.btnGuest.isEnabled = state != AuthUiState.Loading
         val fieldError = (state as? AuthUiState.FieldError)?.error
-        binding.etEmail.error = fieldError?.takeIf { it.field == AuthValidator.Field.EMAIL }?.let { getString(it.message) }
-        binding.etPassword.error = fieldError?.takeIf { it.field == AuthValidator.Field.PASSWORD }?.let { getString(it.message) }
+        binding.etEmail.setErrorWithShake(fieldError?.takeIf { it.field == AuthValidator.Field.EMAIL }?.let { getString(it.message) })
+        binding.etPassword.setErrorWithShake(fieldError?.takeIf { it.field == AuthValidator.Field.PASSWORD }?.let { getString(it.message) })
         when (state) {
             AuthUiState.Success -> finishWithSuccess()
             is AuthUiState.Message -> {

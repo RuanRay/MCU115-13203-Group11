@@ -15,6 +15,7 @@ import com.group11.hometide.R
 import com.group11.hometide.data.local.entity.Operator
 import com.group11.hometide.databinding.ActivityRegisterBinding
 import com.group11.hometide.ui.base.BaseActivity
+import com.group11.hometide.ui.widget.setErrorWithShake
 import com.group11.hometide.ui.base.showLoading
 import com.group11.hometide.ui.main.MainActivity
 import com.group11.hometide.util.labelRes
@@ -75,7 +76,7 @@ class RegisterActivity : BaseActivity() {
             AuthValidator.Field.CONFIRM to binding.etConfirm,
         )
         fields.forEach { (field, layout) ->
-            layout.error = error?.takeIf { it.field == field }?.let { getString(it.message) }
+            layout.setErrorWithShake(error?.takeIf { it.field == field }?.let { getString(it.message) })
         }
         when (state) {
             AuthUiState.Success -> onRegistered()

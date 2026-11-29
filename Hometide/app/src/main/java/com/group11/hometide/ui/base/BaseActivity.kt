@@ -10,10 +10,10 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.google.android.material.button.MaterialButton
-import com.google.android.material.progressindicator.CircularProgressIndicatorSpec
-import com.google.android.material.progressindicator.IndeterminateDrawable
 import com.google.android.material.snackbar.Snackbar
 import com.group11.hometide.HometideApp
+import com.group11.hometide.ui.widget.BouncingDotsDrawable
+import androidx.core.view.doOnDetach
 import com.group11.hometide.R
 
 /**
@@ -89,19 +89,32 @@ abstract class BaseActivity : AppCompatActivity() {
 }
 
 /**
- * 按鈕處理中：停用並以轉圈取代文字（FR-AUTH-01「按鈕顯示進度並停用」）。
- * TODO(第 7 週)：規格 4.2 的「三點跳動」動畫
+ * 按鈕處理中：停用並以三點跳動取代文字（FR-AUTH-01「按鈕顯示進度並停用」、4.2、AN-15）。
  */
 fun MaterialButton.showLoading(loading: Boolean, @StringRes text: Int) {
     isEnabled = !loading
     if (loading) {
-        val spec = CircularProgressIndicatorSpec(context, null, 0, com.google.android.material.R.style.Widget_Material3_CircularProgressIndicator_ExtraSmall)
-        icon = IndeterminateDrawable.createCircularDrawable(context, spec)
-        iconGravity = MaterialButton.ICON_GRAVITY_TEXT_START
-        iconPadding = 0
-        this.text = ""
+        if (icon is BouncingDotsDrawable) return
+        showDots(BouncingDotsDrawable(currentTextColor, resources.getDimension(R.dimen.parse_dot_size)))
     } else {
-        icon = null
+        hideDots()
         setText(text)
     }
+}
+
+/** AN-15：以三點取代文字；按鈕離開畫面時停止（循環動畫會一直持有 Activity） */
+fun MaterialButton.showDots(dots: BouncingDotsDrawable) {
+    hideDots()
+    text = ""
+    icon = dots
+    iconTint = null
+    iconGravity = MaterialButton.ICON_GRAVITY_TEXT_START
+    iconPadding = 0
+    dots.start()
+    doOnDetach { dots.stop() }
+}
+
+fun MaterialButton.hideDots() {
+    (icon as? BouncingDotsDrawable)?.stop()
+    icon = null
 }

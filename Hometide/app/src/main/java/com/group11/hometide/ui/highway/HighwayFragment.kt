@@ -19,6 +19,7 @@ import com.group11.hometide.HometideApp
 import com.google.android.material.chip.Chip
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.group11.hometide.R
+import com.group11.hometide.ui.widget.showBanner
 import com.group11.hometide.data.local.entity.DriveRoute
 import com.group11.hometide.databinding.DialogRenameRouteBinding
 import com.group11.hometide.databinding.FragmentHighwayBinding
@@ -154,7 +155,7 @@ class HighwayFragment : Fragment(R.layout.fragment_highway) {
         }
 
         val offline = r?.error == AppError.NetworkError
-        b.tvOfflineBanner.isVisible = offline
+        b.tvOfflineBanner.showBanner(offline)
         if (offline) b.tvOfflineBanner.text = getString(R.string.offline_banner, hhmm(r!!.updatedAt))
 
         // 3. 開車路線晶片（會員有收藏時）

@@ -31,6 +31,10 @@ class FavoritesFragment : Fragment(R.layout.fragment_favorites) {
 
     private var openedTicket: View? = null
 
+    private companion object {
+        const val DELETE_MS = 220L
+    }
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         val b = FragmentFavoritesBinding.bind(view)
         lateinit var touch: ItemTouchHelper
@@ -44,6 +48,11 @@ class FavoritesFragment : Fragment(R.layout.fragment_favorites) {
             onStartDrag = { touch.startDrag(it) },
         )
         b.rvFavoriteRoutes.adapter = adapter
+        // AN-08：滑出後下方車票補位 220 ms
+        b.rvFavoriteRoutes.itemAnimator?.apply {
+            removeDuration = 0 // 卡片已滑出畫面，不必再等淡出
+            moveDuration = DELETE_MS
+        }
         touch = ItemTouchHelper(TouchCallback(adapter))
         touch.attachToRecyclerView(b.rvFavoriteRoutes)
 
@@ -102,7 +111,7 @@ class FavoritesFragment : Fragment(R.layout.fragment_favorites) {
             .show()
     }
 
-    /** 左滑露出紅色「刪除」（只移動車票本身，AN-08 於 7-3）；拖曳排序放開後寫回 sort_order */
+    /** 左滑露出紅色「刪除」（只移動車票本身，AN-08）；拖曳排序放開後寫回 sort_order */
     private inner class TouchCallback(private val adapter: FavoriteTicketAdapter) :
         ItemTouchHelper.SimpleCallback(ItemTouchHelper.UP or ItemTouchHelper.DOWN, ItemTouchHelper.LEFT) {
 

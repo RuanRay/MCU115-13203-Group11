@@ -5,6 +5,7 @@ import android.app.Activity
 import android.app.ActivityOptions
 import android.content.Intent
 import android.os.Build
+import android.os.Bundle
 import android.view.View
 import android.view.Window
 import java.lang.ref.WeakReference
@@ -32,7 +33,9 @@ object ExpandTransition {
         activity.window.sharedElementsUseOverlay = false
     }
 
-    fun enableExpandEnter(activity: Activity) {
+    /** 重建（[savedInstanceState] 非 null）時沒有進場轉場，不可再變成半透明 */
+    fun enableExpandEnter(activity: Activity, savedInstanceState: Bundle?) {
+        if (savedInstanceState != null) return
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R || !activity.intent.getBooleanExtra(EXTRA_EXPAND, false)) return
         activity.window.requestFeature(Window.FEATURE_ACTIVITY_TRANSITIONS)
         activity.findViewById<View>(android.R.id.content).transitionName = NAME
@@ -45,7 +48,7 @@ object ExpandTransition {
         }
         // 展開期間保持半透明，底下的頁面才會繼續繪製；否則會露出黑底約 0.3 秒（實測 8 次有 7 次，改後 0 次）
         activity.setTranslucent(true)
-        activity.window.decorView.postDelayed({ if (!activity.isDestroyed) activity.setTranslucent(false) }, TRANSLUCENT_MS)
+        activity.window.decorView.postDelayed({ if (!activity.isFinishing && !activity.isDestroyed) activity.setTranslucent(false) }, TRANSLUCENT_MS)
         activity.window.sharedElementReturnTransition = MaterialContainerTransform().apply {
             addTarget(android.R.id.content)
             duration = RETURN_MS

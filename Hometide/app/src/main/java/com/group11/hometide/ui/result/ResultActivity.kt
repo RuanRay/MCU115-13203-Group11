@@ -17,6 +17,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.group11.hometide.HometideApp
 import com.group11.hometide.R
+import com.group11.hometide.ui.widget.showBanner
 import com.group11.hometide.data.local.dao.TimetableQuery
 import com.group11.hometide.data.local.entity.Operator
 import com.group11.hometide.databinding.ActivityResultBinding
@@ -58,7 +59,7 @@ class ResultActivity : BaseActivity() {
     private var scrolledToNow = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        ExpandTransition.enableExpandEnter(this) // AN-03
+        ExpandTransition.enableExpandEnter(this, savedInstanceState) // AN-03
         super.onCreate(savedInstanceState)
         binding = ActivityResultBinding.inflate(layoutInflater)
         setContentView(binding.root)
@@ -127,8 +128,9 @@ class ResultActivity : BaseActivity() {
                             ""
                         }
                         renderPhase(s)
-                        nowLine.index = s.nowLineIndex
+                        nowLine.moveTo(s.nowLineIndex, s.items.size, binding.rvTimeline)
                         nowLine.label = getString(R.string.now_line, s.now.format(HHMM))
+                        adapter.prepareDeparture(s.items)
                         adapter.submitList(s.items) {
                             binding.rvTimeline.invalidateItemDecorations()
                             scrollOnce(s)
@@ -172,7 +174,7 @@ class ResultActivity : BaseActivity() {
         binding.layoutSkeleton.isVisible = phase == ResultViewModel.Phase.LOADING
         binding.swipeRefresh.isVisible = s.hasList
         binding.swipeRefresh.isRefreshing = s.refreshing
-        binding.tvOfflineBanner.isVisible = phase == ResultViewModel.Phase.OFFLINE
+        binding.tvOfflineBanner.showBanner(phase == ResultViewModel.Phase.OFFLINE)
         s.cachedAt?.let {
             val time = Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).format(BANNER_TIME)
             binding.tvOfflineBanner.text = getString(R.string.offline_banner, time)

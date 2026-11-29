@@ -6,13 +6,13 @@ import android.animation.PropertyValuesHolder
 import android.animation.ValueAnimator
 import android.app.Activity
 import android.content.res.ColorStateList
-import android.view.Choreographer
 import android.view.View
 import android.view.ViewGroup
 import android.view.animation.LinearInterpolator
 import androidx.core.content.ContextCompat
 import com.group11.hometide.R
 import com.group11.hometide.databinding.LayoutSplashTicketBinding
+import com.group11.hometide.ui.widget.whenSmooth
 import com.group11.hometide.util.DateUtils
 import java.time.LocalDate
 
@@ -32,7 +32,6 @@ object SplashTicket {
     private const val FOCUS_TIMEOUT_MS = 1_500L
     private const val MAX_SHOW_MS = 5_500L
     private const val SMOOTH_FRAMES = 6
-    private const val SMOOTH_GAP_NS = 34_000_000L
     private const val SMOOTH_TIMEOUT_MS = 2_000L
 
     /** 只在 App 程序剛啟動時播一次（實作者確認） */
@@ -52,28 +51,14 @@ object SplashTicket {
         val start = Runnable {
             if (!started && b.root.isAttachedToWindow) {
                 started = true
-                whenSmooth { if (b.root.isAttachedToWindow) play(activity, b) { content.removeView(b.root) } }
+                // 首頁載入會卡住主執行緒約 0.5～0.8 秒（實測），等順暢再播
+                whenSmooth(SMOOTH_FRAMES, SMOOTH_TIMEOUT_MS) { if (b.root.isAttachedToWindow) play(activity, b) { content.removeView(b.root) } }
             }
         }
         b.root.viewTreeObserver.addOnWindowFocusChangeListener { focused -> if (focused) start.run() }
         b.root.postDelayed(start, FOCUS_TIMEOUT_MS)
         // 覆蓋層會擋住觸控：無論如何到時間就移除
         b.root.postDelayed({ content.removeView(b.root) }, MAX_SHOW_MS)
-    }
-
-    /** 首頁載入會卡住主執行緒約 0.5～0.8 秒（實測），先等連續 [SMOOTH_FRAMES] 格順暢再播，最多等 [SMOOTH_TIMEOUT_MS] */
-    private fun whenSmooth(action: () -> Unit) {
-        val begin = System.nanoTime()
-        var last = 0L
-        var smooth = 0
-        Choreographer.getInstance().postFrameCallback(object : Choreographer.FrameCallback {
-            override fun doFrame(t: Long) {
-                smooth = if (last != 0L && t - last < SMOOTH_GAP_NS) smooth + 1 else 0
-                last = t
-                if (smooth >= SMOOTH_FRAMES || System.nanoTime() - begin > SMOOTH_TIMEOUT_MS * 1_000_000) action()
-                else Choreographer.getInstance().postFrameCallback(this)
-            }
-        })
     }
 
     private fun play(activity: Activity, b: LayoutSplashTicketBinding, onGone: () -> Unit) {

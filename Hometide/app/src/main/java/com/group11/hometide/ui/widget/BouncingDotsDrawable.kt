@@ -37,7 +37,10 @@ class BouncingDotsDrawable(color: Int, private val dotPx: Float) : Drawable(), A
         }
     }
 
-    override fun start() = animator.start()
+    override fun start() {
+        if (ValueAnimator.areAnimatorsEnabled()) animator.start() // 移除動畫時顯示靜態三點
+    }
+
     override fun stop() = animator.cancel()
     override fun isRunning() = animator.isRunning
 
