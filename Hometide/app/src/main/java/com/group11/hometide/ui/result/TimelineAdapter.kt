@@ -115,7 +115,10 @@ class TimelineAdapter(
         stamp.alpha = 0f
         stamp.isVisible = true
         stamp.playStampAnimation(RING_MS)
+        // 章會疊在票種文字上：蓋下時文字變淡，章收起時恢復（實作者確認）
+        b.tvFareMix.animate().alpha(RESERVED_TEXT_ALPHA).setStartDelay(RING_MS).setDuration(RESERVED_FADE_MS).start()
         val fade = Runnable {
+            b.tvFareMix.animate().alpha(1f).setStartDelay(0).setDuration(RESERVED_FADE_MS).start()
             stamp.animate().alpha(0f).setStartDelay(0).setDuration(RESERVED_FADE_MS).setInterpolator(null)
                 .withEndAction { stamp.isVisible = false }.start()
         }
@@ -127,6 +130,8 @@ class TimelineAdapter(
     private fun cancelReserved(b: ItemTimelineTrainBinding) {
         (b.btnRemind.getTag(R.id.btnRemind) as? ObjectAnimator)?.cancel()
         b.btnRemind.rotation = 0f
+        b.tvFareMix.animate().cancel()
+        b.tvFareMix.alpha = 1f
         (b.vReservedStamp.getTag(R.id.vReservedStamp) as? Runnable)?.let(b.vReservedStamp::removeCallbacks)
     }
 
@@ -238,6 +243,7 @@ class TimelineAdapter(
         const val RING_MS = 400L
         const val RESERVED_HOLD_MS = 800L
         const val RESERVED_FADE_MS = 200L
+        const val RESERVED_TEXT_ALPHA = 0.15f
         const val FADE_DELAY_MS = 450L // 等「現在」線移過去
         const val FADE_MS = 300L
         const val STAMP_DELAY_MS = 150L

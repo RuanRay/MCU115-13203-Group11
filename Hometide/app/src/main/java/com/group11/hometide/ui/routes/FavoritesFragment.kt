@@ -3,6 +3,7 @@ package com.group11.hometide.ui.routes
 import android.graphics.Canvas
 import android.os.Bundle
 import android.view.LayoutInflater
+import android.view.MotionEvent
 import android.view.View
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
@@ -60,6 +61,15 @@ class FavoritesFragment : Fragment(R.layout.fragment_favorites) {
         }
         touch = ItemTouchHelper(TouchCallback(adapter))
         touch.attachToRecyclerView(b.rvFavoriteRoutes)
+        // 按在車票上時左右滑只處理刪除，不讓 ViewPager2 搶去切分頁；空白處照樣可以切（實作者確認）
+        b.rvFavoriteRoutes.addOnItemTouchListener(object : RecyclerView.SimpleOnItemTouchListener() {
+            override fun onInterceptTouchEvent(rv: RecyclerView, e: MotionEvent): Boolean {
+                if (e.actionMasked == MotionEvent.ACTION_DOWN && rv.findChildViewUnder(e.x, e.y) != null) {
+                    rv.parent.requestDisallowInterceptTouchEvent(true)
+                }
+                return false
+            }
+        })
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {

@@ -85,6 +85,13 @@ class FavoriteTicketAdapter(
         }
     }
 
+    /** 第一張換人（刪除、復原）：主票樣式依位置決定，補位的車票要重新套用。拖曳中由放開時重繪 */
+    override fun onCurrentListChanged(previous: List<FavoriteCard>, current: List<FavoriteCard>) {
+        if (dragOrder == null && previous.firstOrNull()?.route?.id != current.firstOrNull()?.route?.id) {
+            notifyItemRangeChanged(0, minOf(2, current.size), STYLE) // 帶 payload 才會沿用同一列，不打斷補位動畫
+        }
+    }
+
     // 拖曳中的順序（同步更新；currentList 要等背景 diff 完成才會更新）
     private var dragOrder: MutableList<FavoriteCard>? = null
 
@@ -139,6 +146,7 @@ class FavoriteTicketAdapter(
 
     private companion object {
         const val HORIZONTAL_WIDTH = 0.82f
+        const val STYLE = "style"
         const val MUTED_ALPHA = 0xB3 // 70%
     }
 }
