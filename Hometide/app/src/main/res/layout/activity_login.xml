@@ -42,6 +42,8 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/hero_back_brand"
+                        android:textSize="12dp"
+                        tools:ignore="SpUsage"
                         android:textAppearance="@style/TextAppearance.Hometide.Caption.Large"
                         android:textColor="@color/color_on_surface_muted" />
 
@@ -49,6 +51,8 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/hero_back_route"
+                        android:textSize="22dp"
+                        tools:ignore="SpUsage"
                         android:textAppearance="@style/TextAppearance.Hometide.TicketRoute.Large"
                         android:textColor="@color/color_on_background" />
                 </LinearLayout>
@@ -79,6 +83,8 @@
                         android:layout_height="wrap_content"
                         android:letterSpacing="0.2"
                         android:text="@string/hero_front_brand"
+                        android:textSize="12dp"
+                        tools:ignore="SpUsage"
                         android:textAppearance="@style/TextAppearance.Hometide.Caption.Large"
                         android:textColor="@color/color_on_primary" />
 
@@ -86,6 +92,8 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/hero_front_route"
+                        android:textSize="22dp"
+                        tools:ignore="SpUsage"
                         android:textAppearance="@style/TextAppearance.Hometide.TicketRoute.Large"
                         android:textColor="@color/color_on_primary" />
                 </LinearLayout>
@@ -95,8 +103,10 @@
                     android:layout_height="match_parent"
                     android:gravity="center"
                     android:text="@string/hero_front_price"
+                        android:textSize="15dp"
+                        tools:ignore="SpUsage"
                     android:textAppearance="@style/TextAppearance.Hometide.TicketTime.Small"
-                    android:textColor="@color/color_accent" />
+                    android:textColor="@color/accent_on_main" />
             </com.group11.hometide.ui.widget.TicketView>
 
             <com.group11.hometide.ui.widget.StampView

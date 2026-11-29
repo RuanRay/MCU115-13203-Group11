@@ -21,6 +21,8 @@
         <item name="colorSurfaceContainer">@color/color_surface</item>
         <item name="colorSurfaceContainerHigh">@color/color_surface</item>
         <item name="colorSurfaceContainerHighest">@color/color_surface</item>
+        <!-- 對話框、底部面板不疊主色的高度色，維持 color_surface -->
+        <item name="elevationOverlayEnabled">false</item>
         <item name="android:textColorPrimary">@color/color_on_background</item>
         <item name="android:textColorSecondary">@color/color_on_surface_muted</item>
         <item name="android:textColorTertiary">@color/color_on_surface_muted</item>
@@ -145,7 +147,7 @@
         <item name="android:popupBackground">@color/color_surface</item>
         <item name="android:textAppearance">@style/TextAppearance.Hometide.TicketRoute.Large</item>
         <item name="android:textColor">@color/color_on_background</item>
-        <item name="android:textColorHint">@color/color_outline</item>
+        <item name="android:textColorHint">@color/color_on_surface_muted</item>
     </style>
 
     <!-- 文字樣式（規格 5.2）。parent 用 AppCompat，不繼承 M3 的固定 lineHeight（避免 40sp 倒數被裁切） -->

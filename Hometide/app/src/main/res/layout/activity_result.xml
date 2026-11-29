@@ -73,6 +73,7 @@
 
     <!-- 4–5. 日期章、班次數、時段晶片、排序 -->
     <LinearLayout
+        android:id="@+id/layoutResultBar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"

@@ -12,6 +12,7 @@ import com.group11.hometide.data.local.entity.Operator
 import com.group11.hometide.data.local.entity.TimetableCache
 import com.group11.hometide.databinding.ItemTicketSmallBinding
 import com.group11.hometide.ui.base.asButtonForAccessibility
+import com.group11.hometide.ui.base.capFontScale
 import com.group11.hometide.ui.result.colorRes
 import com.group11.hometide.ui.result.labelRes
 import com.group11.hometide.ui.result.minutes
@@ -24,8 +25,11 @@ class UpcomingAdapter(
 
     class Holder(val binding: ItemTicketSmallBinding) : RecyclerView.ViewHolder(binding.root)
 
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
-        Holder(ItemTicketSmallBinding.inflate(LayoutInflater.from(parent.context), parent, false))
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
+        val b = ItemTicketSmallBinding.inflate(LayoutInflater.from(parent.context), parent, false)
+        capFontScale(b.tvSmallFare)
+        return Holder(b)
+    }
 
     override fun onBindViewHolder(holder: Holder, position: Int) {
         val item = getItem(position)

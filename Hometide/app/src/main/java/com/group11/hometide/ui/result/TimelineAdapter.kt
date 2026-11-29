@@ -8,14 +8,17 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.drawable.GradientDrawable
+import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.FrameLayout
 import android.widget.TextView
 import androidx.annotation.ColorRes
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.isVisible
+import androidx.core.view.updateLayoutParams
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
@@ -25,6 +28,8 @@ import com.group11.hometide.data.local.entity.TimetableCache
 import com.group11.hometide.databinding.ItemTimelineTrainBinding
 import com.group11.hometide.databinding.ItemFareRowBinding
 import com.group11.hometide.ui.base.asButtonForAccessibility
+import com.group11.hometide.ui.base.capFontScale
+import com.group11.hometide.ui.base.fontScale
 import com.group11.hometide.util.FareLine
 import com.group11.hometide.util.FareTotal
 import com.group11.hometide.util.labelRes
@@ -38,8 +43,15 @@ class TimelineAdapter(
 
     class Holder(val binding: ItemTimelineTrainBinding) : RecyclerView.ViewHolder(binding.root)
 
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
-        Holder(ItemTimelineTrainBinding.inflate(LayoutInflater.from(parent.context), parent, false))
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
+        val b = ItemTimelineTrainBinding.inflate(LayoutInflater.from(parent.context), parent, false)
+        capFontScale(b.tvHour, b.tvTime, b.tvFare, b.tvFareMix, b.btnRemind, b.chipStatus)
+        // 字體放大時時刻會伸到章的位置：章移到下方（NFR-07）
+        if (parent.resources.fontScale > STAMP_CENTER_MAX_SCALE) {
+            b.vDepartedStamp.updateLayoutParams<FrameLayout.LayoutParams> { gravity = Gravity.BOTTOM or Gravity.END }
+        }
+        return Holder(b)
+    }
 
     override fun onBindViewHolder(holder: Holder, position: Int) {
         val item = getItem(position)
@@ -65,6 +77,7 @@ class TimelineAdapter(
         facilityTags(train).forEach { (text, tagColor) ->
             val tag = LayoutInflater.from(ctx).inflate(R.layout.item_tag, b.chipFacilities, false) as TextView
             tag.setText(text)
+            capFontScale(tag)
             tint(tag, tagColor)
             b.chipFacilities.addView(tag)
         }
@@ -241,6 +254,7 @@ class TimelineAdapter(
         const val DEPARTED = "departed"
         const val REMINDER = "reminder"
         const val RING_MS = 400L
+        const val STAMP_CENTER_MAX_SCALE = 1.15f
         const val RESERVED_HOLD_MS = 800L
         const val RESERVED_FADE_MS = 200L
         const val RESERVED_TEXT_ALPHA = 0.15f

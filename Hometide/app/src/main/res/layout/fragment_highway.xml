@@ -282,7 +282,7 @@
                             android:id="@+id/tvMainFastest"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:alpha="0.7"
+                            android:alpha="0.8"
                             android:letterSpacing="0.1"
                             android:text="@string/hwy_fastest"
                             android:textAppearance="@style/TextAppearance.Hometide.Body"
@@ -314,7 +314,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
-                        android:alpha="0.7"
+                        android:alpha="0.8"
                         android:textAppearance="@style/TextAppearance.Hometide.Caption.Large"
                         android:textColor="@color/color_on_primary" />
                 </LinearLayout>
@@ -432,7 +432,7 @@
                     <TextView
                         style="@style/Widget.Hometide.HwyLegend"
                         android:text="@string/hwy_legend_busy"
-                        android:textColor="@color/color_accent"
+                        android:textColor="@color/color_on_background"
                         app:drawableStartCompat="@drawable/bg_hwy_legend"
                         app:drawableTint="@color/color_accent" />
 

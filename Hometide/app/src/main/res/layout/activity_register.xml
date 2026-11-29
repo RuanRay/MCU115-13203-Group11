@@ -17,7 +17,7 @@
         <!-- 1. 返回（標題另起一行，實作者確認） -->
         <com.google.android.material.appbar.MaterialToolbar
             android:id="@+id/toolbar"
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:minHeight="@dimen/min_touch_target"
             android:paddingStart="0dp"

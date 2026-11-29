@@ -26,7 +26,7 @@ class StampView @JvmOverloads constructor(
         RED(R.color.color_stamp),
         GRAY(R.color.color_on_surface_muted),
         GREEN(R.color.color_success),
-        MUSTARD(R.color.color_accent),
+        MUSTARD(R.color.accent_on_main), // 只用在主票上
     }
 
     var text: String = ""

@@ -45,6 +45,9 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:layout_marginTop="-8dp"
+                android:layout_marginEnd="-8dp"
+                android:layout_marginBottom="-8dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
@@ -59,14 +62,14 @@
                     android:ellipsize="end"
                     android:letterSpacing="0.05"
                     android:maxLines="1"
-                    android:minHeight="32dp"
+                    android:minHeight="@dimen/min_touch_target"
                     android:gravity="center_vertical"
                     android:textAppearance="@style/TextAppearance.Hometide.Body" />
 
                 <ImageView
                     android:id="@+id/ivDragHandle"
-                    android:layout_width="32dp"
-                    android:layout_height="32dp"
+                    android:layout_width="@dimen/min_touch_target"
+                    android:layout_height="@dimen/min_touch_target"
                     android:contentDescription="@string/cd_drag_handle"
                     android:scaleType="center"
                     android:src="@drawable/ic_drag_handle" />

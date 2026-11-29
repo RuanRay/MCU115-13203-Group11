@@ -7,12 +7,12 @@
     <color name="color_ticket">#F2E3BF</color>
     <color name="color_outline">#D9C9A3</color>
     <color name="color_on_background">#2A2A2A</color>
-    <color name="color_on_surface_muted">#7A6E58</color>
+    <color name="color_on_surface_muted">#6F6450</color>
     <color name="color_primary">#23395B</color>
     <color name="color_on_primary">#F5EEDC</color>
     <color name="color_accent">#E0A526</color>
     <color name="color_stamp">#B23A2E</color>
-    <color name="color_success">#3E7A4A</color>
+    <color name="color_success">#3A7145</color>
     <color name="color_facility">#2F6E6A</color>
 
     <!-- 離線橫幅（芥末黃底）上的文字：沿用既有色票，深色模式改用 on_primary 以維持對比（任務 4-4） -->
@@ -26,4 +26,6 @@
     <!-- AN-01、AN-04 售票機：出票口、熄滅的指示燈 -->
     <color name="printer_slot">#0B0F17</color>
     <color name="splash_lamp_off">#5A6478</color>
+    <!-- 主票上的芥末黃文字與章；深色主票本身是芥末黃，改用主票文字色（NFR-07，實作者確認） -->
+    <color name="accent_on_main">@color/color_accent</color>
 </resources>

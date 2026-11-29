@@ -24,7 +24,8 @@
     <dimen name="ticket_outline_width">1dp</dimen>
     <dimen name="stamp_size">64dp</dimen>
     <dimen name="stamp_stroke">2dp</dimen>
-    <dimen name="stamp_text_size">13sp</dimen>
+    <!-- 章的文字屬於圖樣，不隨系統字體放大（NFR-07） -->
+    <dimen name="stamp_text_size">13dp</dimen>
     <dimen name="date_stamp_stroke">1dp</dimen>
     <dimen name="date_stamp_corner">4dp</dimen>
     <dimen name="date_stamp_padding_horizontal">8dp</dimen>

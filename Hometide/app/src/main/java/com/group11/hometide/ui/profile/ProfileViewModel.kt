@@ -2,6 +2,7 @@ package com.group11.hometide.ui.profile
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.group11.hometide.data.local.SettingsStore
 import com.group11.hometide.data.local.entity.UserProfile
 import com.group11.hometide.data.repository.AuthRepository
 import com.group11.hometide.util.Passengers
@@ -24,6 +25,7 @@ import kotlinx.coroutines.launch
 class ProfileViewModel(
     private val repo: AuthRepository,
     private val usage: UsageRepository,
+    private val settings: SettingsStore,
     private val clock: () -> LocalDateTime = LocalDateTime::now,
 ) : ViewModel() {
 
@@ -68,6 +70,11 @@ class ProfileViewModel(
     val state: StateFlow<UiState> = repo.profile
         .map { if (it == null) UiState.Guest else UiState.Member(it) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), UiState.Loading)
+
+    /** FR-SET-01 */
+    fun setThemeMode(mode: SettingsStore.ThemeMode) {
+        viewModelScope.launch { runCatching { settings.setThemeMode(mode) } }
+    }
 
     /** FR-AUTH-05 */
     fun logout(onDone: () -> Unit) {

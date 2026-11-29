@@ -11,14 +11,14 @@
     <color name="color_primary">#E0A526</color>
     <color name="color_on_primary">#1B1B1B</color>
     <color name="color_accent">#EDBE57</color>
-    <color name="color_stamp">#E27C6E</color>
+    <color name="color_stamp">#E38072</color>
     <color name="color_success">#8CC79A</color>
     <color name="color_facility">#7FC1B8</color>
 
     <!-- 離線橫幅（芥末黃底）上的文字：沿用既有色票，深色模式改用 on_primary 以維持對比（任務 4-4） -->
     <color name="offline_banner_text">@color/color_on_primary</color>
-    <!-- 深色模式主車票為芥末黃底：用深紅維持大字對比（約 3.7:1） -->
-    <color name="countdown_urgent">#9B1C12</color>
+    <!-- 深色模式主車票為芥末黃底：用深紅，對比 4.52:1（NFR-07） -->
+    <color name="countdown_urgent">#84180F</color>
     <!-- P5 通知權限橫幅：深色畫面圖未提供，暫用 surface 底＋芥末黃外框（待實作者確認） -->
     <color name="permission_banner_bg">@color/color_surface</color>
     <!-- 國道大車票存根「+N 分」：highway_dark.png 取色 #8E2318 對比僅 3.99:1，
@@ -26,4 +26,6 @@
     <color name="hwy_extra_on_main">#7A1D14</color>
     <color name="printer_slot">#05070B</color>
     <color name="splash_lamp_off">#3A4256</color>
+    <!-- 主票上的芥末黃文字與章；深色主票本身是芥末黃，改用主票文字色（NFR-07，實作者確認） -->
+    <color name="accent_on_main">@color/color_on_primary</color>
 </resources>

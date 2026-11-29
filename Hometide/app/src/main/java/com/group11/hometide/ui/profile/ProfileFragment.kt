@@ -1,8 +1,12 @@
 package com.group11.hometide.ui.profile
 
 import android.os.Bundle
+import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.view.isVisible
+import androidx.core.view.updateLayoutParams
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
@@ -13,12 +17,15 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.group11.hometide.HometideApp
 import com.group11.hometide.R
+import com.group11.hometide.data.local.SettingsStore.ThemeMode
 import com.group11.hometide.databinding.FragmentProfileBinding
 import com.group11.hometide.ui.auth.LoginActivity
 import com.group11.hometide.ui.auth.registerLoginPrompt
 import com.group11.hometide.ui.base.asButtonForAccessibility
+import com.group11.hometide.ui.base.fontScale
 import com.group11.hometide.ui.search.PassengerSheet
 import com.group11.hometide.util.Passengers
+import com.group11.hometide.util.nightMode
 import com.group11.hometide.util.passengerText
 import com.group11.hometide.util.labelRes
 import kotlinx.coroutines.launch
@@ -29,6 +36,7 @@ import android.text.SpannableString
 import android.text.style.RelativeSizeSpan
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
+import android.widget.LinearLayout
 import android.widget.TextView
 import com.group11.hometide.data.repository.UsageStats
 import com.group11.hometide.databinding.ItemPageBarBinding
@@ -40,7 +48,7 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
         viewModelFactory {
             initializer {
                 val c = (requireActivity().application as HometideApp).container
-                ProfileViewModel(c.authRepository, c.usageRepository)
+                ProfileViewModel(c.authRepository, c.usageRepository, c.settingsStore)
             }
         }
     }
@@ -55,6 +63,16 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
         // FR-FB：訪客也能送出回饋（7.4，實作者確認）
         binding.btnFeedback.setOnClickListener { startActivity(Intent(requireContext(), FeedbackActivity::class.java)) }
         bindStats(binding)
+        bindTheme(binding)
+        // 字體大於 1.3 倍時並排放不下，改上下排（TC-27）
+        if (resources.fontScale > SIDE_BY_SIDE_MAX_SCALE) {
+            binding.layoutMemberDefaults.orientation = LinearLayout.VERTICAL
+            binding.layoutMemberDefaults.gravity = Gravity.START
+            binding.tvDefaultOperator.updateLayoutParams<LinearLayout.LayoutParams> {
+                width = ViewGroup.LayoutParams.WRAP_CONTENT
+                weight = 0f
+            }
+        }
         // FR-SET-02：會員在會員證上、訪客在登入按鈕下方；開啟同一個選擇乘客面板（設為預設）
         listOf(binding.tvDefaultPassengers, binding.tvGuestPassengers).forEach { tv ->
             tv.asButtonForAccessibility()
@@ -99,6 +117,33 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
         super.onHiddenChanged(hidden)
         if (!hidden) vm.refreshStats() // 分頁以 show／hide 切換
     }
+
+    /** FR-SET-01：選擇後儲存並立即套用（畫面會重建，停在本頁） */
+    private fun bindTheme(binding: FragmentProfileBinding) {
+        val modes = ThemeMode.entries
+        binding.spTheme.adapter = ArrayAdapter(requireContext(), R.layout.item_feedback_category, modes.map { getString(it.label) })
+            .apply { setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
+        // 目前值以已套用的為準，建立畫面時的自動選取不會重複套用
+        val current = AppCompatDelegate.getDefaultNightMode()
+        binding.spTheme.setSelection(modes.indexOfFirst { it.nightMode == current }.coerceAtLeast(0), false)
+        binding.spTheme.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
+                val mode = modes[position]
+                if (mode.nightMode == AppCompatDelegate.getDefaultNightMode()) return
+                vm.setThemeMode(mode)
+                AppCompatDelegate.setDefaultNightMode(mode.nightMode)
+            }
+
+            override fun onNothingSelected(parent: AdapterView<*>?) = Unit
+        }
+    }
+
+    private val ThemeMode.label: Int
+        get() = when (this) {
+            ThemeMode.SYSTEM -> R.string.theme_system
+            ThemeMode.LIGHT -> R.string.theme_light
+            ThemeMode.DARK -> R.string.theme_dark
+        }
 
     /** FR-USG-04 */
     private fun bindStats(binding: FragmentProfileBinding) {
@@ -154,6 +199,7 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
     private companion object {
         const val REQUEST_PASSENGERS = "profile_passengers"
         const val UNIT_SCALE = 0.55f
+        const val SIDE_BY_SIDE_MAX_SCALE = 1.3f
         const val MS_PER_MIN = 60_000L
     }
 

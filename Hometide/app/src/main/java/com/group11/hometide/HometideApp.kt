@@ -2,19 +2,23 @@ package com.group11.hometide
 
 import android.app.Application
 import android.util.Log
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
+import com.group11.hometide.data.local.SettingsStore.ThemeMode
 import com.group11.hometide.service.SyncService
 import kotlinx.coroutines.flow.first
 import com.group11.hometide.data.local.entity.Operator
 import com.group11.hometide.util.NotificationChannels
 import com.group11.hometide.util.Result
+import com.group11.hometide.util.nightMode
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 
 class HometideApp : Application() {
 
@@ -31,6 +35,7 @@ class HometideApp : Application() {
         super.onCreate()
         AppCheckInstaller.install() // 規格 9.1：在使用任何 Firebase 功能前
         container = AppContainer(this)
+        applyTheme()
         NotificationChannels.createAll(this)
         refreshStations()
         appScope.launch { container.reminderRepository.purgeOld() } // FR-FAV-05：保留 7 天
@@ -40,6 +45,12 @@ class HometideApp : Application() {
             override fun onStart(owner: LifecycleOwner) = syncIfStale()
         })
         watchNetwork()
+    }
+
+    /** FR-SET-01：同步讀一次，第一個畫面就是正確的顏色（實作者確認）；讀不到就跟隨系統 */
+    private fun applyTheme() {
+        val mode = runBlocking { runCatching { container.settingsStore.themeMode.first() }.getOrNull() } ?: ThemeMode.SYSTEM
+        AppCompatDelegate.setDefaultNightMode(mode.nightMode)
     }
 
     /** FR-SYNC-01 (2)：回到前景且距上次同步超過 15 分鐘 */

@@ -49,7 +49,12 @@ class RoadStripAdapter : ListAdapter<RoadStripAdapter.Row, RecyclerView.ViewHold
                     s.speedKmh == null -> ctx.getString(R.string.fare_unknown)
                     else -> ctx.getString(R.string.hwy_speed, s.speedKmh)
                 }
-                val textColor = if (!s.closed && s.speedKmh == null) R.color.color_on_surface_muted else levelColor(s.level)
+                // 車多的芥末黃只用在色條，文字改用主要文字色（NFR-07，實作者確認）
+                val textColor = when {
+                    !s.closed && s.speedKmh == null -> R.color.color_on_surface_muted
+                    s.level == RoadLevel.BUSY -> R.color.color_on_background
+                    else -> levelColor(s.level)
+                }
                 b.tvRoadSpeed.setTextColor(ContextCompat.getColor(ctx, textColor))
             }
         }

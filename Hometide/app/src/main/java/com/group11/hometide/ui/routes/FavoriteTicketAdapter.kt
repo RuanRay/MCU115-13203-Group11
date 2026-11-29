@@ -147,7 +147,7 @@ class FavoriteTicketAdapter(
     private companion object {
         const val HORIZONTAL_WIDTH = 0.82f
         const val STYLE = "style"
-        const val MUTED_ALPHA = 0xB3 // 70%
+        const val MUTED_ALPHA = 0xCC // 80%：深色主票上 70% 的對比不足 4.5:1
     }
 }
 

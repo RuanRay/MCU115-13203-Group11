@@ -17,7 +17,7 @@
         <!-- 1. 返回＋標題 -->
         <com.google.android.material.appbar.MaterialToolbar
             android:id="@+id/toolbar"
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:minHeight="@dimen/min_touch_target"
             android:paddingStart="0dp"
@@ -122,7 +122,7 @@
                     app:boxCornerRadiusBottomStart="@dimen/corner_ticket"
                     app:boxCornerRadiusTopEnd="@dimen/corner_ticket"
                     app:boxCornerRadiusTopStart="@dimen/corner_ticket"
-                    app:boxStrokeColor="@color/color_outline"
+                    app:boxStrokeColor="@color/text_input_stroke"
                     app:hintEnabled="false">
 
                     <com.group11.hometide.ui.widget.LinedEditText

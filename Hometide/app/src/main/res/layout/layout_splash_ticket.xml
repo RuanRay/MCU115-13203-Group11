@@ -99,7 +99,7 @@
                     android:layout_height="match_parent"
                     android:gravity="center"
                     android:textAppearance="@style/TextAppearance.Hometide.Caption.Large"
-                    android:textColor="@color/color_accent" />
+                    android:textColor="@color/accent_on_main" />
             </com.group11.hometide.ui.widget.TicketView>
         </com.group11.hometide.ui.widget.TicketPrinterView>
     </LinearLayout>

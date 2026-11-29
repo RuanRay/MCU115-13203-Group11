@@ -355,6 +355,11 @@
     <string name="stat_page_minutes">%1$d 分</string>
     <string name="stat_page_under_minute">不到 1 分</string>
     <string name="stat_empty">這段時間還沒有紀錄</string>
+    <!-- 外觀（FR-SET-01） -->
+    <string name="label_theme">外觀</string>
+    <string name="theme_system">跟隨系統</string>
+    <string name="theme_light">淺色</string>
+    <string name="theme_dark">深色</string>
     <string name="cd_stat_range">統計區間</string>
     <string name="stat_page_desc">%1$s，%2$s</string>
     <string name="page_result">結果</string>

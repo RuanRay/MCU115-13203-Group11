@@ -41,7 +41,7 @@
                     android:id="@+id/tvCompareFastest"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:alpha="0.7"
+                    android:alpha="0.8"
                     android:letterSpacing="0.1"
                     android:text="@string/hwy_fastest"
                     android:textAppearance="@style/TextAppearance.Hometide.Body"

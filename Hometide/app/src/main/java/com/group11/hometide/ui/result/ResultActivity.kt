@@ -5,7 +5,9 @@ import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import android.view.animation.OvershootInterpolator
+import android.view.ViewGroup
 import android.widget.AdapterView
+import android.widget.LinearLayout
 import android.widget.ArrayAdapter
 import androidx.activity.viewModels
 import androidx.core.view.isVisible
@@ -23,6 +25,7 @@ import com.group11.hometide.data.local.entity.Operator
 import com.group11.hometide.databinding.ActivityResultBinding
 import com.group11.hometide.ui.auth.registerLoginPrompt
 import com.group11.hometide.ui.base.BaseActivity
+import com.group11.hometide.ui.base.fontScale
 import com.group11.hometide.ui.base.ExpandTransition
 import com.group11.hometide.ui.base.asButtonForAccessibility
 import com.group11.hometide.ui.base.NotificationPermission
@@ -72,6 +75,12 @@ class ResultActivity : BaseActivity() {
         binding.btnFavorite.setOnClickListener {
             val s = vm.state.value
             if (s.isGuest) showLoginPrompt() else vm.toggleFavorite()
+        }
+        // 字體放大時一列放不下，排序自成一列（NFR-07）
+        if (resources.fontScale > ONE_ROW_MAX_SCALE) {
+            binding.layoutResultBar.removeView(binding.spSort)
+            val params = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            binding.root.addView(binding.spSort, binding.root.indexOfChild(binding.layoutResultBar) + 1, params)
         }
         // FR-RES-04：選項依運具（國道客運沒有「僅對號列車」）
         val sortOptions = SortOption.optionsFor(vm.state.value.operator)
@@ -237,6 +246,7 @@ class ResultActivity : BaseActivity() {
     }
 
     companion object {
+        private const val ONE_ROW_MAX_SCALE = 1.15f
         const val EXTRA_OPERATOR = "operator"
         const val EXTRA_ORIGIN_ID = "originId"
         const val EXTRA_DEST_ID = "destId"
