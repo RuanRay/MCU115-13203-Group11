@@ -7,6 +7,7 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.group11.hometide.GuestDbRule
 import com.group11.hometide.HometideApp
 import com.group11.hometide.R
 import com.group11.hometide.data.local.dao.TimetableQuery
@@ -17,6 +18,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.time.LocalDate
@@ -24,6 +26,9 @@ import java.time.LocalDate
 /** TC-15、FR-RES-06：關閉模擬器網路後，有快取 → 快取＋離線橫幅；沒有快取 → 錯誤畫面＋重試 */
 @RunWith(AndroidJUnit4::class)
 class ResultOfflineTest {
+
+    @get:Rule
+    val guestDb = GuestDbRule()
 
     private val app get() = ApplicationProvider.getApplicationContext<HometideApp>()
     private val tomorrow = LocalDate.now().plusDays(1)

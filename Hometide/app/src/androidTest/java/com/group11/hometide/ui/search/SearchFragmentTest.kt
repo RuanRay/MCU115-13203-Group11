@@ -12,6 +12,7 @@ import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
 import androidx.test.espresso.matcher.ViewMatchers.withId
 import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.group11.hometide.GuestDbRule
 import com.group11.hometide.HometideApp
 import com.group11.hometide.R
 import com.group11.hometide.data.local.entity.Operator
@@ -26,12 +27,16 @@ import org.hamcrest.Matcher
 import org.junit.After
 import org.junit.Assume.assumeTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
 /** P3 手動查詢（任務 4-1）：TC-07、FR-SRCH-01 AC、TC-06 */
 @RunWith(AndroidJUnit4::class)
 class SearchFragmentTest {
+
+    @get:Rule
+    val guestDb = GuestDbRule()
 
     private val db get() = ApplicationProvider.getApplicationContext<HometideApp>().container.database
     private val added = mutableListOf<String>()

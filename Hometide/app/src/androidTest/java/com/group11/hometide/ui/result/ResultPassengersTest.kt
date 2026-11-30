@@ -17,6 +17,7 @@ import androidx.test.espresso.matcher.ViewMatchers.withId
 import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.group11.hometide.GuestDbRule
 import com.group11.hometide.HometideApp
 import com.group11.hometide.R
 import com.group11.hometide.data.local.dao.TimetableQuery
@@ -29,6 +30,7 @@ import kotlinx.coroutines.runBlocking
 import org.hamcrest.Matchers.allOf
 import org.junit.Assert.assertEquals
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.time.LocalDate
@@ -39,6 +41,9 @@ import java.time.LocalDate
  */
 @RunWith(AndroidJUnit4::class)
 class ResultPassengersTest {
+
+    @get:Rule
+    val guestDb = GuestDbRule()
 
     private val app = ApplicationProvider.getApplicationContext<HometideApp>()
     private val date = LocalDate.now().plusDays(1)
