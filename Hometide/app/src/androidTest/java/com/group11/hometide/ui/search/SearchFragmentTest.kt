@@ -92,7 +92,7 @@ class SearchFragmentTest {
             onView(withId(R.id.actvOrigin)).perform(click(), replaceText("新"))
             onView(first(withText("新竹"))).inRoot(isPlatformPopup()).check(matches(isDisplayed()))
             onView(first(withText("新烏日"))).inRoot(isPlatformPopup()).check(matches(isDisplayed()))
-            onView(withId(R.id.actvDest)).perform(click(), replaceText("台南"))
+            onView(withId(R.id.actvDest)).perform(scrollTo(), click(), replaceText("台南"))
             onView(first(withText("臺南"))).inRoot(isPlatformPopup()).check(matches(isDisplayed()))
         }
     }
