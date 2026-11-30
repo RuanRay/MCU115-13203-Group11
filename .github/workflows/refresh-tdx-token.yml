@@ -1,0 +1,38 @@
+# TDX Token 定時更新（規格 8.4）：每 6 小時換一次（有效一天，漏跑幾次仍可用），寫入 Worker KV 的 TDX_TOKEN
+# 沿用既有的 Repository Secrets；CF_API_TOKEN 需可寫入 TDX_TOKEN 這個 namespace
+# repo 為公開：只由排程與手動觸發，不接受 PR 觸發；不輸出 Token、不產生 artifact
+name: refresh-tdx-token
+
+on:
+  schedule:
+    - cron: "17 */6 * * *" # 避開整點尖峰
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: refresh-tdx-token
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: Hometide/worker
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node scripts/refresh-token.ts
+        env:
+          TDX_CLIENT_ID: ${{ secrets.TDX_CLIENT_ID }}
+          TDX_CLIENT_SECRET: ${{ secrets.TDX_CLIENT_SECRET }}
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          KV_NAMESPACE_ID: 544ba334923b4ef089a9a675c1d7dc4d # 與 worker/wrangler.toml 的 TDX_TOKEN 一致，非機密
