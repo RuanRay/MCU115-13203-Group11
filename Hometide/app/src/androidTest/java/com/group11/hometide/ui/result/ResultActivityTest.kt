@@ -7,6 +7,7 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.group11.hometide.GuestDbRule
 import com.group11.hometide.HometideApp
 import com.group11.hometide.R
 import com.group11.hometide.data.local.dao.TimetableQuery
@@ -17,6 +18,7 @@ import com.group11.hometide.data.local.entity.TimetableCache
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assume.assumeTrue
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.time.LocalDate
@@ -26,6 +28,9 @@ import java.time.format.DateTimeFormatter
 /** TC-12：查詢今天且有已過班次 → 已過班次變淡、標示「已開出」、無提醒按鈕（資料由 timetable_cache 提供，不連網） */
 @RunWith(AndroidJUnit4::class)
 class ResultActivityTest {
+
+    @get:Rule
+    val guestDb = GuestDbRule()
 
     private val fmt = DateTimeFormatter.ofPattern("HH:mm")
 

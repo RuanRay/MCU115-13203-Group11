@@ -60,11 +60,13 @@ object GeminiClient {
         2. origin、destination：只填車站、轉運站或縣市名稱（不含「站」字），無法判斷填 null。
            「回家、回學校」等無地名的說法填 null，不要猜測。
         3. date：換算成 yyyy-MM-dd；「明天、後天、這週五、下週一」依今天日期計算；沒提到填 null。
+           過去的日期（例如「去年」）照樣換算填寫，不算無關。
         4. timeFrom、timeTo（HH:mm）：早上 06:00–12:00、中午 11:00–14:00、下午 12:00–18:00、
            傍晚 16:00–19:00、晚上 18:00–23:59；「X 點以後」只填 timeFrom；沒提到填 null。
         5. 與交通查詢無關的句子，所有欄位填 null，並把 unrelated 設為 true。
         6. passengers：句子提到人數或票種時填寫，例如「帶兩個小孩」→ CHILD 2、ADULT 1（說話者本人）；
-           「跟我媽（敬老）」→ ADULT 1、SENIOR 1；沒提到填 null。
+           「跟我媽（敬老）」→ ADULT 1、SENIOR 1；
+           沒提到人數也沒提到票種時一律填 null，不要自行補 ADULT 1。
         使用者：$input
     """.trimIndent()
 

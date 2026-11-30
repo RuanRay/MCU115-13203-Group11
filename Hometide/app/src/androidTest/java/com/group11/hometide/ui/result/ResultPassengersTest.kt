@@ -17,6 +17,7 @@ import androidx.test.espresso.matcher.ViewMatchers.withId
 import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.group11.hometide.GuestDbRule
 import com.group11.hometide.HometideApp
 import com.group11.hometide.R
 import com.group11.hometide.data.local.dao.TimetableQuery
@@ -29,6 +30,7 @@ import kotlinx.coroutines.runBlocking
 import org.hamcrest.Matchers.allOf
 import org.junit.Assert.assertEquals
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.time.LocalDate
@@ -39,6 +41,9 @@ import java.time.LocalDate
  */
 @RunWith(AndroidJUnit4::class)
 class ResultPassengersTest {
+
+    @get:Rule
+    val guestDb = GuestDbRule()
 
     private val app = ApplicationProvider.getApplicationContext<HometideApp>()
     private val date = LocalDate.now().plusDays(1)
@@ -75,7 +80,11 @@ class ResultPassengersTest {
         }
     }
 
-    private fun idle() = InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+    // ponytail: 固定等 1 秒讓 ViewModel 與 DiffUtil 的背景計算回到畫面；電腦更慢時改成輪詢
+    private fun idle() {
+        Thread.sleep(1_000)
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+    }
 
     private fun ResultActivity.item(pos: Int): View =
         findViewById<RecyclerView>(R.id.rvTimeline).findViewHolderForAdapterPosition(pos)!!.itemView
@@ -116,6 +125,8 @@ class ResultPassengersTest {
      * TopResumedActivityChangeItem 拋 IllegalArgumentException（框架時序問題，非 App 程式）
      */
     private fun backToActivity() {
+        val end = System.currentTimeMillis() + 5_000 // Espresso 不會等面板的關閉動畫
+        while (System.currentTimeMillis() < end && runCatching { onView(withId(R.id.rvTimeline)).check(matches(isDisplayed())) }.isFailure) Thread.sleep(100)
         onView(withId(R.id.rvTimeline)).check(matches(isDisplayed()))
     }
 
@@ -127,6 +138,7 @@ class ResultPassengersTest {
         onView(allOf(withId(R.id.btnMinus), isDescendantOfA(withId(R.id.rowPaxAdult)))).perform(click())
         onView(withId(R.id.btnPaxConfirm)).perform(click())
         backToActivity()
+        idle()
         s.onActivity { a ->
             assertEquals("$370", a.item(0).text(R.id.tvFare))
             assertEquals("孩童", a.item(0).text(R.id.tvFareMix))
