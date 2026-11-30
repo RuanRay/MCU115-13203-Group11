@@ -50,7 +50,7 @@ class ResultActivityTest {
         runBlocking {
             ApplicationProvider.getApplicationContext<HometideApp>().container.database.timetableDao().replace(
                 q,
-                listOf(row(q, "125", now.minusMinutes(60), now), row(q, "139", now.plusMinutes(90), now.plusMinutes(150))),
+                listOf(row(q, "125", now.minusMinutes(60), now), row(q, "99139", now.plusMinutes(90), now.plusMinutes(150)) /* 不存在的車次：真實車次會拿到即時誤點 */),
             )
         }
         val ctx = ApplicationProvider.getApplicationContext<HometideApp>()

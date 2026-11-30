@@ -21,7 +21,7 @@
 | androidTest（API 37 模擬器） | ⚠ 61／62 | 失敗：`NextTrainGuestTest`，標題與訪客預期不符。執行時為會員登入狀態，推測是環境造成，登出後重跑前不算通過 |
 | androidTest 重跑（`a1c7c5a` 之後＋測試修正，Pixel_8_API_34，實際為 API 37，訪客） | ✅ 61、略過 1 | 共 62 項，略過的是 AI 測試集；另外排除 `GeminiSmokeTest` 2 項與 `tc06_downloadThenQueryTaiNan`。車站、時刻、票價前後逐筆相同；DataStore 留下預設乘客（全票 1）。之後 TC-45 再補一次等待，只編譯、未執行。不填 Android 13、14 欄 |
 | androidTest（**Android 14**，API 34 模擬器，`03d329d`＋測試修正，訪客） | ✅ 61、略過 1 | 共 62 項，略過的是 AI 測試集；另外排除 `GeminiSmokeTest` 2 項與 `tc06_downloadThenQueryTaiNan` |
-| 字型（Android 14 模擬器） | ❌ | Noto Serif TC、Noto Sans TC 都回 FONT_NOT_FOUND，畫面為系統字型（規格 5.2），待決定 |
+| 字型（Android 14 模擬器） | ⚠ | 下載字型都回 FONT_NOT_FOUND。宋體改為內嵌後，登入頁、首頁、結果頁已顯示宋體；黑體仍退回系統字型，其他頁面未測 |
 | GeminiSmokeTest（API 37） | ✅ 2／2 | App Check 換發與 AI 連通 |
 
 ## 3. 金鑰檢查（TC-42、NFR-05）
