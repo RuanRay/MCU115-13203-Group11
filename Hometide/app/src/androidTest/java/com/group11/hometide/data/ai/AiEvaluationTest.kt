@@ -1,10 +1,19 @@
 package com.group11.hometide.data.ai
 
 import android.util.Log
+import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
+import androidx.test.espresso.Espresso.onView
+import androidx.test.espresso.action.ViewActions.click
+import androidx.test.espresso.action.ViewActions.replaceText
+import androidx.test.espresso.assertion.ViewAssertions.matches
+import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
+import androidx.test.espresso.matcher.ViewMatchers.withId
+import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.group11.hometide.HometideApp
+import com.group11.hometide.R
 import com.group11.hometide.data.local.dao.AiQueryLogDao
 import com.group11.hometide.data.local.entity.AiQueryLog
 import com.group11.hometide.data.local.entity.FareClass
@@ -12,8 +21,10 @@ import com.group11.hometide.data.local.entity.Operator
 import com.group11.hometide.data.repository.AiOutcome
 import com.group11.hometide.data.repository.AiRepository
 import com.group11.hometide.data.repository.TripDraft
+import com.group11.hometide.ui.main.MainActivity
 import com.group11.hometide.util.Passengers
 import com.group11.hometide.util.Result
+import com.group11.hometide.util.StationNameNormalizer
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertTrue
@@ -94,6 +105,24 @@ class AiEvaluationTest {
         override suspend fun markEdited(id: Long) = Unit
     }
 
+    /** FR-BUS-06：國道客運的縣市名，接受對應的主要轉運站（實作者確認） */
+    private fun sameStation(op: String, expected: String?, actual: String?) =
+        actual == expected || (op == "BUS" && expected != null && actual != null && actual == StationNameNormalizer.alias(Operator.BUS, expected))
+
+    /** 第 21 句：實際在首頁輸入並解析，畫面要看得到提示 */
+    private fun noStationHintShown(input: String): Boolean {
+        val hints = listOf(R.string.ai_failed, R.string.ai_unrelated, R.string.ai_error_no_station)
+        ActivityScenario.launch(MainActivity::class.java).use {
+            onView(withId(R.id.etAiQuery)).perform(replaceText(input))
+            onView(withId(R.id.btnParse)).perform(click())
+            repeat(40) {
+                Thread.sleep(250)
+                if (hints.any { h -> runCatching { onView(withText(h)).check(matches(isDisplayed())) }.isSuccess }) return true
+            }
+        }
+        return false
+    }
+
     /** 空字串＝正確；否則為不符的欄位 */
     private fun check(n: Int, e: Case, o: AiOutcome): String {
         val d: TripDraft = (o as? AiOutcome.Ticket)?.draft ?: return when {
@@ -105,8 +134,8 @@ class AiEvaluationTest {
         if (n == 22) return "not unrelated"
         return listOfNotNull(
             "operator".takeIf { d.operator.name != e.op },
-            "origin".takeIf { d.origin?.nameZh != e.from },
-            "dest".takeIf { d.dest?.nameZh != e.to },
+            "origin".takeIf { !sameStation(e.op, e.from, d.origin?.nameZh) },
+            "dest".takeIf { !sameStation(e.op, e.to, d.dest?.nameZh) },
             "date".takeIf { d.date != base.plusDays(e.day.toLong()) || d.dateReset != (n == 25) },
             "time".takeIf { d.timeFrom != e.t1 || d.timeTo != e.t2 },
             "passengers".takeIf { d.passengers != (e.pax?.let(Passengers::ofOrNull) ?: unsetPax) },
@@ -133,7 +162,7 @@ class AiEvaluationTest {
         cases.forEachIndexed { i, e ->
             dao.last = null
             val outcome = (repo.parse(e.input, null, Operator.TRA, unsetPax) as Result.Success).data
-            val diff = check(i + 1, e, outcome)
+            val diff = check(i + 1, e, outcome).ifEmpty { if (i + 1 == 21 && !noStationHintShown(e.input)) "no hint on screen" else "" }
             if (diff.isEmpty()) ok++
             val d = (outcome as? AiOutcome.Ticket)?.draft
             Log.i(TAG, "${i + 1}|${if (diff.isEmpty()) "OK" else "NG $diff"}|${d?.origin?.nameZh}>${d?.dest?.nameZh}|${dao.last?.result}|${dao.last?.latencyMs}|${dao.last?.parsedJson?.replace(Regex("\\s+"), " ")}")

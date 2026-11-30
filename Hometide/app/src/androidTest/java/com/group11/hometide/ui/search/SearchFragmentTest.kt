@@ -18,10 +18,13 @@ import com.group11.hometide.data.local.entity.Operator
 import com.group11.hometide.data.local.entity.Station
 import com.group11.hometide.ui.main.MainActivity
 import com.group11.hometide.util.Passengers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.hamcrest.BaseMatcher
 import org.hamcrest.Description
 import org.hamcrest.Matcher
+import org.junit.After
+import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -30,30 +33,39 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class SearchFragmentTest {
 
+    private val db get() = ApplicationProvider.getApplicationContext<HometideApp>().container.database
+    private val added = mutableListOf<String>()
+
+    /** 測試跑在真正的資料庫：只補缺少的車站、絕不覆寫，測完刪掉自己加的（2026-11-30 曾把彰化覆寫成新烏日） */
     @Before
     fun seedStations() = runBlocking {
-        // updated_at 用現在時間，啟動時不會重新下載覆蓋
-        val now = System.currentTimeMillis()
-        ApplicationProvider.getApplicationContext<HometideApp>().container.database.stationDao().upsertAll(
-            listOf(
-                Station(Operator.TRA, "4220", "臺南", "Tainan", 0, now),
-                Station(Operator.TRA, "1210", "新竹", "Hsinchu", 1, now),
-                Station(Operator.TRA, "3360", "新烏日", "Xinwuri", 2, now),
-            ),
-        )
+        val now = System.currentTimeMillis() // 啟動時不會重新下載
+        listOf(
+            Station(Operator.TRA, "T-4220", "臺南", "Tainan", 0, now),
+            Station(Operator.TRA, "T-1210", "新竹", "Hsinchu", 1, now),
+            Station(Operator.TRA, "T-3340", "新烏日", "Xinwuri", 2, now),
+        ).filter { db.stationDao().findByName(it.operator, it.nameZh) == null }.forEach {
+            added += it.stationId
+            db.stationDao().upsertAll(listOf(it))
+        }
     }
+
+    @After
+    fun removeSeeded() = added.forEach { db.openHelper.writableDatabase.execSQL("DELETE FROM station WHERE station_id = ?", arrayOf<Any>(it)) }
 
     /** TC-49（部分）：預設乘客存在本機 DataStore，P3 乘客列以預設乘客為初始值；車票夾、下一班於各自任務驗證 */
     @Test
     fun tc49_defaultPassengersShownOnSearch() {
         val auth = ApplicationProvider.getApplicationContext<HometideApp>().container.authRepository
+        assumeTrue("會員的預設乘客會同步到 Firestore，只在訪客狀態測", auth.currentUid == null)
+        val before = runBlocking { auth.defaultPassengers.first() }
         runBlocking { auth.setDefaultPassengers(Passengers.fromJson("""{"ADULT":1,"SENIOR":1}""")) }
         try {
             ActivityScenario.launch(MainActivity::class.java).use {
                 onView(withId(R.id.tvPassengers)).check(matches(withText("👤 乘客：全票 1・敬老 1 ▾")))
             }
         } finally {
-            runBlocking { auth.setDefaultPassengers(Passengers.DEFAULT) }
+            runBlocking { auth.setDefaultPassengers(before) }
         }
     }
 
