@@ -5,6 +5,7 @@ export interface Env {
   TDX_CLIENT_ID: string;
   TDX_CLIENT_SECRET: string;
   BUS_INDEX: KVNamespace; // 客運路線索引（8.6）
+  TDX_TOKEN?: KVNamespace; // 各資料中心共用的 Token（實作者同意）；沒有綁定時只用記憶體與 Cache API
 }
 
 export type ErrorCode = "NETWORK" | "AUTH" | "QUOTA" | "NOT_FOUND" | "PARSE" | "UNKNOWN";
@@ -41,15 +42,35 @@ const BASE_URL = "https://tdx.transportdata.tw/api/basic";
 const TIMEOUT_MS = 8_000;
 const REFRESH_MARGIN_S = 300; // 到期前 5 分鐘更新（8.5）
 const TOKEN_CACHE_KEY = "https://hometide-api.internal/tdx-token";
+const TOKEN_KV_KEY = "token";
+// Token 端點依來源 IP 限流，而 Worker 的對外 IP 可能與別人共用：被擋後先停一下，不再每個請求都去撞
+const TOKEN_BLOCK_MS = 30_000;
 
 type Token = { value: string; expiresAt: number };
 
 // ponytail: 同時多個請求遇到過期會各自換 Token，流量小可接受；需要時再加單一 in-flight Promise
 let memToken: Token | null = null;
+let tokenBlockedUntil = 0;
+let rejectedToken: string | null = null; // 被 TDX 回 401 的 Token：換新失敗時也不可再拿它去打
 
 /** 測試用：清除記憶體中的 Token */
 export function resetTokenForTest(): void {
   memToken = null;
+  tokenBlockedUntil = 0;
+  rejectedToken = null;
+}
+
+/** 內容損壞、過期、已被拒絕都當作沒命中 */
+function validToken(t: unknown, now: number): Token | null {
+  const x = t as Token | null;
+  return x && typeof x.value === "string" && x.value !== "" && x.value !== rejectedToken && typeof x.expiresAt === "number" && x.expiresAt > now ? x : null;
+}
+
+/** 快取只是加速：讀寫失敗不可讓查詢失敗 */
+async function cacheToken(cache: Cache, t: Token, now: number): Promise<void> {
+  const ttl = Math.floor((t.expiresAt - now) / 1000);
+  if (ttl <= 0) return;
+  await cache.put(TOKEN_CACHE_KEY, new Response(JSON.stringify(t), { headers: { "Cache-Control": `max-age=${ttl}` } })).catch(() => {});
 }
 
 async function timedFetch(input: string, init: RequestInit = {}): Promise<Response> {
@@ -60,20 +81,26 @@ async function timedFetch(input: string, init: RequestInit = {}): Promise<Respon
   }
 }
 
-async function getToken(env: Env, forceRefresh: boolean): Promise<string> {
+async function getToken(env: Env): Promise<string> {
   const now = Date.now();
   const cache = await caches.open("tdx");
-  if (!forceRefresh) {
-    if (memToken && memToken.expiresAt > now) return memToken.value;
-    const hit = await cache.match(TOKEN_CACHE_KEY);
-    if (hit) {
-      // 快取內容損壞時當作沒命中，重新換 Token
-      const t = (await hit.json().catch(() => null)) as Token | null;
-      if (t && typeof t.value === "string" && t.expiresAt > now) return (memToken = t).value;
-    }
+  const mem = validToken(memToken, now);
+  if (mem) return mem.value;
+  const hit = await cache.match(TOKEN_CACHE_KEY);
+  if (hit) {
+    const t = validToken(await hit.json().catch(() => null), now);
+    if (t) return (memToken = t).value;
+  }
+  // 401 之後也會走到這裡：別的資料中心可能已經換好新的
+  const shared = validToken(await env.TDX_TOKEN?.get(TOKEN_KV_KEY, "json").catch(() => null), now);
+  if (shared) {
+    memToken = shared;
+    await cacheToken(cache, shared, now);
+    return shared.value;
   }
 
   if (!env.TDX_CLIENT_ID || !env.TDX_CLIENT_SECRET) throw new ApiError("AUTH", "TDX credentials not configured");
+  if (now < tokenBlockedUntil) throw new ApiError("QUOTA", "TDX token endpoint rate limited");
   const res = await timedFetch(TOKEN_URL, {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
@@ -83,7 +110,10 @@ async function getToken(env: Env, forceRefresh: boolean): Promise<string> {
       client_secret: env.TDX_CLIENT_SECRET,
     }),
   });
-  if (res.status === 429) throw new ApiError("QUOTA", "TDX token endpoint rate limited");
+  if (res.status === 429) {
+    tokenBlockedUntil = Date.now() + TOKEN_BLOCK_MS;
+    throw new ApiError("QUOTA", "TDX token endpoint rate limited");
+  }
   if (res.status >= 500) throw new ApiError("NETWORK", `TDX token endpoint error (${res.status})`);
   if (!res.ok) throw new ApiError("AUTH", `TDX token request failed (${res.status})`);
 
@@ -92,8 +122,10 @@ async function getToken(env: Env, forceRefresh: boolean): Promise<string> {
 
   const ttl = Math.max(body.expires_in - REFRESH_MARGIN_S, 60);
   memToken = { value: body.access_token, expiresAt: now + ttl * 1000 };
-  await cache.put(TOKEN_CACHE_KEY, new Response(JSON.stringify(memToken), { headers: { "Cache-Control": `max-age=${ttl}` } }));
-  return memToken.value;
+  const token = memToken;
+  await cacheToken(cache, token, now);
+  await env.TDX_TOKEN?.put(TOKEN_KV_KEY, JSON.stringify(token), { expirationTtl: ttl }).catch(() => {});
+  return token.value;
 }
 
 /** GET TDX（基底 /api/basic），自動加 $format=JSON；401 時更新 Token 重送一次 */
@@ -105,8 +137,12 @@ export async function tdxGet<T>(env: Env, path: string, params: Record<string, s
   const call = async (token: string) =>
     timedFetch(url.toString(), { headers: { Authorization: `Bearer ${token}`, "Accept-Encoding": "gzip" } });
 
-  let res = await call(await getToken(env, false));
-  if (res.status === 401) res = await call(await getToken(env, true));
+  const token = await getToken(env);
+  let res = await call(token);
+  if (res.status === 401) {
+    rejectedToken = token;
+    res = await call(await getToken(env));
+  }
 
   if (res.status === 401 || res.status === 403) throw new ApiError("AUTH", "TDX unauthorized");
   if (res.status === 429) throw new ApiError("QUOTA", "TDX rate limited");

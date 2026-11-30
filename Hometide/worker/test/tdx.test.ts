@@ -148,3 +148,132 @@ describe("tdxGet", () => {
     expect(await codeOf(tdxGet(env, "/x"))).toBe("NETWORK");
   });
 });
+
+describe("Token 共用（KV）與冷卻", () => {
+  const clearCache = async () => (await caches.open("tdx")).put("https://hometide-api.internal/tdx-token", new Response("cleared"));
+  /** 模擬另一個資料中心：記憶體與 Cache API 都是空的 */
+  const otherDataCenter = async () => {
+    resetTokenForTest();
+    await clearCache();
+  };
+  beforeEach(clearCache);
+
+  function kv(initial: unknown = null) {
+    const store = { value: initial === null ? null : JSON.stringify(initial), ttl: 0 };
+    const get = vi.fn(async (_key: string, _type: string) => (store.value === null ? null : JSON.parse(store.value)));
+    const put = vi.fn(async (_k: string, v: string, o: { expirationTtl: number }) => {
+      store.value = v;
+      store.ttl = o.expirationTtl;
+    });
+    return { store, get, put, env: { ...env, TDX_TOKEN: { get, put } } as unknown as Env };
+  }
+  const ok = () => fetchMock.mockImplementation(async (url: string) => (isToken(url) ? tokenRes("T") : Response.json({})));
+
+  it("換到的 Token 寫進 KV，另一個資料中心直接沿用", async () => {
+    const k = kv();
+    ok();
+    await tdxGet(k.env, "/a");
+    expect(k.store.ttl).toBe(86_400 - 300);
+    await otherDataCenter();
+    await tdxGet(k.env, "/b");
+    expect(tokenCalls()).toHaveLength(1);
+    expect(authOf(apiCalls()[1])).toBe("Bearer T");
+  });
+
+  it("從 KV 取回後寫進本地快取，之後不再讀 KV", async () => {
+    const k = kv({ value: "K", expiresAt: Date.now() + 3_600_000 });
+    ok();
+    await tdxGet(k.env, "/a");
+    resetTokenForTest(); // 只清記憶體
+    await tdxGet(k.env, "/b");
+    expect(k.get).toHaveBeenCalledTimes(1);
+    expect(tokenCalls()).toHaveLength(0);
+  });
+
+  it.each([
+    ["過期", { value: "K", expiresAt: 1 }],
+    ["格式不對", { foo: 1 }],
+    ["空字串", { value: "", expiresAt: 9e15 }],
+    ["不是物件", "x"],
+  ])("KV 內容%s時重新換取", async (_n, v) => {
+    const k = kv(v);
+    ok();
+    await tdxGet(k.env, "/a");
+    expect(tokenCalls()).toHaveLength(1);
+    expect(authOf(apiCalls()[0])).toBe("Bearer T");
+  });
+
+  it("KV 讀寫失敗不影響查詢", async () => {
+    const k = kv();
+    k.get.mockRejectedValue(new Error("kv down"));
+    k.put.mockRejectedValue(new Error("kv down"));
+    ok();
+    await expect(tdxGet(k.env, "/a")).resolves.toEqual({});
+  });
+
+  it("KV 的 Token 被 TDX 拒絕（401）時換新並覆寫 KV", async () => {
+    const k = kv({ value: "OLD", expiresAt: Date.now() + 3_600_000 });
+    fetchMock.mockImplementation(async (url: string, init: RequestInit) =>
+      isToken(url) ? tokenRes("NEW") : authOf([url, init]) === "Bearer OLD" ? new Response("", { status: 401 }) : Response.json({}),
+    );
+    await expect(tdxGet(k.env, "/a")).resolves.toEqual({});
+    expect(JSON.parse(k.store.value!).value).toBe("NEW");
+  });
+
+  it("換 Token 被限流後 30 秒內不再重打，之後恢復", async () => {
+    vi.useFakeTimers();
+    try {
+      fetchMock.mockImplementation(async () => new Response("", { status: 429 }));
+      expect(await codeOf(tdxGet(env, "/a"))).toBe("QUOTA");
+      vi.advanceTimersByTime(29_000);
+      expect(await codeOf(tdxGet(env, "/b"))).toBe("QUOTA");
+      expect(tokenCalls()).toHaveLength(1);
+      vi.advanceTimersByTime(2_000);
+      ok();
+      await expect(tdxGet(env, "/c")).resolves.toEqual({});
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("冷卻中仍可使用 KV 裡別人換到的 Token", async () => {
+    const k = kv();
+    fetchMock.mockImplementation(async () => new Response("", { status: 429 }));
+    expect(await codeOf(tdxGet(k.env, "/a"))).toBe("QUOTA");
+    k.store.value = JSON.stringify({ value: "K", expiresAt: Date.now() + 3_600_000 });
+    ok();
+    await expect(tdxGet(k.env, "/b")).resolves.toEqual({});
+    expect(tokenCalls()).toHaveLength(1);
+  });
+
+  it("401 後先用 KV 裡別處換好的 Token，不再自己換", async () => {
+    const k = kv({ value: "OLD", expiresAt: Date.now() + 3_600_000 });
+    fetchMock.mockImplementation(async (url: string, init: RequestInit) => {
+      if (isToken(url)) return tokenRes("MINE");
+      if (authOf([url, init]) !== "Bearer OLD") return Response.json({});
+      k.store.value = JSON.stringify({ value: "OTHER", expiresAt: Date.now() + 3_600_000 });
+      return new Response("", { status: 401 });
+    });
+    await tdxGet(k.env, "/a");
+    expect(tokenCalls()).toHaveLength(0);
+    expect(authOf(apiCalls()[1])).toBe("Bearer OTHER");
+  });
+
+  it("401 後換不到新的：之後的請求不再拿被拒絕的 Token 去打 TDX", async () => {
+    const k = kv({ value: "OLD", expiresAt: Date.now() + 3_600_000 });
+    fetchMock.mockImplementation(async (url: string) => new Response("", { status: isToken(url) ? 429 : 401 }));
+    expect(await codeOf(tdxGet(k.env, "/a"))).toBe("QUOTA");
+    expect(await codeOf(tdxGet(k.env, "/b"))).toBe("QUOTA");
+    expect(apiCalls()).toHaveLength(1);
+    expect(tokenCalls()).toHaveLength(1);
+  });
+
+  it("有效期太短時 KV 仍符合 60 秒下限", async () => {
+    const k = kv();
+    fetchMock.mockImplementation(async (url: string) => (isToken(url) ? Response.json({ access_token: "T", expires_in: 100 }) : Response.json({})));
+    await tdxGet(k.env, "/a");
+    expect(k.store.ttl).toBe(60);
+    expect(k.put.mock.calls[0][0]).toBe("token");
+    expect(k.get.mock.calls[0]).toEqual(["token", "json"]);
+  });
+});
