@@ -18,13 +18,19 @@ class BootReceiver : BroadcastReceiver() {
         val pending = goAsync()
         app.appScope.launch {
             try {
-                app.container.reminderRepository.rescheduleAfterBoot(app.container.authRepository.currentUid).let { due ->
-                    val now = System.currentTimeMillis()
-                    due.forEach { ReminderReceiver.notify(app, it, ReminderReceiver.minutesLeft(it, now)) }
-                }
+                restore(app)
             } finally {
                 pending.finish()
             }
+        }
+    }
+
+    companion object {
+        /** 開機與 App 每次啟動都呼叫（強制停止也會清掉 AlarmManager 排程）；重複排程以同一 requestCode 取代，補發以狀態更新防重複 */
+        suspend fun restore(app: HometideApp) {
+            val due = app.container.reminderRepository.rescheduleAfterBoot(app.container.authRepository.currentUid)
+            val now = System.currentTimeMillis()
+            due.forEach { ReminderReceiver.notify(app, it, ReminderReceiver.minutesLeft(it, now)) }
         }
     }
 }

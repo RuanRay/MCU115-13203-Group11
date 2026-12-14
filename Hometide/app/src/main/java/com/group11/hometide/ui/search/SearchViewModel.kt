@@ -16,14 +16,17 @@ import com.group11.hometide.ui.routes.FavoriteCards
 import com.group11.hometide.ui.routes.FavoritesState
 import com.group11.hometide.util.Passengers
 import com.group11.hometide.util.Result
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -89,10 +92,14 @@ class SearchViewModel(
     )
 
     private val form = MutableStateFlow(Form(Operator.TRA, today()))
+
+    /** FR-SRCH-07：最近查詢依目前身分（會員 uid／訪客 null）區分（B6） */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val recent = auth.uid.distinctUntilChanged().flatMapLatest { transit.recentSearches(it) }
     private val events = Channel<Event>(Channel.BUFFERED)
     val eventFlow = events.receiveAsFlow()
 
-    val state: StateFlow<UiState> = combine(form, auth.profile, transit.recentSearches(), auth.defaultPassengers) { f, profile, recent, pax ->
+    val state: StateFlow<UiState> = combine(form, auth.profile, recent, auth.defaultPassengers) { f, profile, recent, pax ->
         UiState(f.operator, f.travelDate, profile?.defaultOperator ?: Operator.TRA, profile == null, recent, f.passengers ?: pax)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), UiState(travelDate = today()))
 
@@ -159,7 +166,7 @@ class SearchViewModel(
     }
 
     fun deleteRecent(item: RecentSearch) {
-        viewModelScope.launch { transit.deleteRecent(item) }
+        viewModelScope.launch { transit.deleteRecent(auth.currentUid, item) }
     }
 
     private suspend fun open(

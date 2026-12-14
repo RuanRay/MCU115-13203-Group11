@@ -8,7 +8,9 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
 import com.group11.hometide.data.local.SettingsStore.ThemeMode
 import com.group11.hometide.service.SyncService
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import com.group11.hometide.receiver.BootReceiver
 import com.group11.hometide.data.local.entity.Operator
 import com.group11.hometide.util.NotificationChannels
 import com.group11.hometide.util.Result
@@ -41,6 +43,8 @@ class HometideApp : Application() {
         appScope.launch { container.reminderRepository.purgeOld() } // FR-FAV-05：保留 7 天
         appScope.launch { container.transitRepository.purgeOldTimetables() } // FR-OFF-01：快取保留 3 天
         ProcessLifecycleOwner.get().lifecycle.addObserver(container.usageTracker) // FR-USG-01
+        appScope.launch(Dispatchers.Main) { container.authRepository.uid.filterNotNull().collect(container.usageTracker::claim) } // B7：與 onStart/onStop 同在主執行緒
+        appScope.launch { BootReceiver.restore(this@HometideApp) } // FR-RMD-04：強制停止會清掉排程，每次啟動也補排
         ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onStart(owner: LifecycleOwner) = syncIfStale()
         })

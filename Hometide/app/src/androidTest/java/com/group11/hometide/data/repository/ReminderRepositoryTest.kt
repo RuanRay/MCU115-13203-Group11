@@ -133,6 +133,7 @@ class ReminderRepositoryTest {
         assertEquals(listOf(due), repo.rescheduleAfterBoot("u1").map { it.id })
         assertEquals(ReminderStatus.SCHEDULED, dao.get(future)?.status)
         assertEquals(ReminderStatus.FIRED, dao.get(due)?.status)
+        assertNull(repo.fire(due, "u1")) // 啟動補發後鬧鐘才到：不重複通知
         assertEquals(ReminderStatus.SCHEDULED, dao.get(gone)?.status)
         // 其他帳號的提醒不重排也不補發
         val otherDue = dao.insert(row("u2", "4", now + 5 * 60_000L))

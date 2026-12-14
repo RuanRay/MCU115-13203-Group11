@@ -89,6 +89,7 @@
 
 - P3 底部列出最近 5 筆不重複的查詢（運具＋起訖站），顯示上次查詢的日期。
 - 點一筆 → 以「今天」查詢該路線；長按 → 刪除該筆紀錄。
+- 只列出、只刪除目前身分（會員 uid／訪客）的紀錄（FR-AUTH-05）。
 
 #### FR-SRCH-08 乘客與票種（M）
 
@@ -249,6 +250,7 @@
 #### FR-RMD-04 開機重排（M）
 
 - BootReceiver 收到 `ACTION_BOOT_COMPLETED` → 查詢所有 SCHEDULED 且觸發時間未過的提醒 → 重新排程；觸發時間已過但發車時間未過者立即發出通知。
+- App 每次啟動也做同樣處理（使用者強制停止 App 時，系統會清掉 AlarmManager 排程）；SCHEDULED → FIRED 以條件更新確保同一提醒只通知一次。
 
 #### FR-RMD-05 通知權限（M）
 
@@ -259,6 +261,7 @@
 #### FR-USG-01 App 開啟與關閉（M）
 
 - `ProcessLifecycleOwner` 的 `onStart` 新增 `app_session`（start_at）；`onStop` 寫入 end_at 與 duration_ms。
+- 以訪客開始的 session 若中途登入，該 session 的 uid 改為登入的會員（之前的 page_visit 維持訪客）。
 
 #### FR-USG-02 頁面停留時間（M）
 

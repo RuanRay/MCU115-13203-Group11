@@ -44,7 +44,7 @@ class AuthRepository(
     val currentUid: String? get() = auth.currentUser?.uid
 
     /** 以 Firebase 登入狀態為準（與 FR-AUTH-03 自動登入一致），不依賴 DataStore 旗標 */
-    private val uid: Flow<String?> = callbackFlow {
+    val uid: Flow<String?> = callbackFlow {
         val listener = FirebaseAuth.AuthStateListener { trySend(it.currentUser?.uid) }
         auth.addAuthStateListener(listener)
         awaitClose { auth.removeAuthStateListener(listener) }
