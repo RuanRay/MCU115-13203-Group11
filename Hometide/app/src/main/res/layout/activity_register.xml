@@ -114,7 +114,7 @@
                         android:inputType="textPassword" />
                 </com.google.android.material.textfield.TextInputLayout>
 
-                <!-- 6. 確認密碼（TODO 第 7 週：不一致時 AN-16 抖動） -->
+                <!-- 6. 確認密碼（不一致時 AN-16 抖動，RegisterActivity） -->
                 <com.google.android.material.textfield.TextInputLayout
                     android:id="@+id/etConfirm"
                     style="@style/Widget.Hometide.TextInputLayout"

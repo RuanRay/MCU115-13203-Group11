@@ -57,7 +57,7 @@
         </LinearLayout>
     </com.google.android.material.appbar.MaterialToolbar>
 
-    <!-- 3. 離線橫幅（FR-OFF-01）：芥末黃橫幅；滑下動畫 AN-16 於 7-3 -->
+    <!-- 3. 離線橫幅（FR-OFF-01）：芥末黃橫幅；滑下動畫 AN-16（Motion.kt） -->
     <TextView
         android:id="@+id/tvOfflineBanner"
         android:accessibilityLiveRegion="polite"
