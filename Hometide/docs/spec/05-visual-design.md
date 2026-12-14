@@ -35,7 +35,7 @@
 | Caption | 思源黑體 | 10–12sp | Medium | 車票小字、標籤、說明 |
 | Button | 思源宋體 | 14sp | Bold，字距 2 | 主要按鈕（例：「登　入」「送　出」） |
 
-- 兩套字體皆為 SIL Open Font License，放在 `res/font`，並以 Downloadable Fonts 或子集化控制 APK 大小。
+- 兩套字體皆為 SIL Open Font License，放在 `res/font`，以子集化內嵌控制 APK 大小（12-14 實作者決定兩套都內嵌：Downloadable Fonts 在 API 34 模擬器回 FONT_NOT_FOUND；產生方式見 `tools/subset_fonts.py`）。
 - 間距以 4dp 為單位：頁面左右邊距 14dp、車票間距 8dp、車票內距 10dp。
 - 圓角：車票 6dp、按鈕與輸入框 4–6dp、Bottom Sheet 上緣 16dp、浮動輸入列 24dp。
 - 撕線：2dp 虛線；缺口半徑 8dp。印章旋轉 −12°。
