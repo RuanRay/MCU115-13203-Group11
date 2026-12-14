@@ -39,7 +39,7 @@
 
 #### FR-AUTH-05 登出（M）
 
-- P6 點「登出」→ 確認對話框「確定要登出嗎？已設定的提醒會被取消」→ 確定後：`FirebaseAuth.signOut()`、取消該使用者所有 SCHEDULED 提醒的 AlarmManager 排程、清除 DataStore 登入資訊、以 `FLAG_ACTIVITY_CLEAR_TASK` 回到 P1。
+- P6 點「登出」→ 確認對話框「確定要登出嗎？已設定的提醒會被取消」→ 確定後：`FirebaseAuth.signOut()`、取消該使用者所有 SCHEDULED 提醒的 AlarmManager 排程、清除 DataStore 登入資訊、本機預設乘客重設為「全票 1」（雲端不動，見 FR-SET-02）、以 `FLAG_ACTIVITY_CLEAR_TASK` 回到 P1。
 - 本地的收藏與紀錄保留（以 uid 區分），下次同帳號登入仍可使用。
 - **AC：** 登出後按返回鍵無法回到登入前的頁面；不再收到原帳號的提醒。
 
@@ -322,6 +322,7 @@
 
 - 個人頁會員證「預設運具」旁顯示「預設乘客：<組合> ›」，點擊開啟同一個「選擇乘客」面板（此時標題列右側說明改為「設為預設」，不顯示「設為我的預設」按鈕）。
 - 預設值為「全票 1」。存於 DataStore；會員另同步到 Firestore `users/{uid}.defaultPassengers`，登入時以雲端值覆蓋本機。
+- 登出時本機值清回「全票 1」，不改動 Firestore；再登入時以雲端值覆蓋（避免下一位訪客沿用、或註冊時寫進新帳號）。
 - 訪客也可設定，只存在本機。
 - 預設乘客用於：新查詢的初始值、車票夾、下一班、回家方式比較（FR-HWY-04）的價格。
 

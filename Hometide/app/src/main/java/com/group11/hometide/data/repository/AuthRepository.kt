@@ -124,10 +124,12 @@ class AuthRepository(
         settings.setGuestMode(true)
     }
 
-    /** FR-AUTH-05：本地收藏與紀錄保留（以 uid 區分） */
+    /** FR-AUTH-05：本地收藏與紀錄保留（以 uid 區分）；預設乘客不分 uid，清回全票 1（雲端仍保留，再登入時還原） */
     suspend fun logout() {
         // 先取消提醒：失敗時（只會記 log）仍繼續登出，不讓使用者卡在登入狀態
         currentUid?.let { reminders.cancelAll(it) }
+        // B1：不清的話，下一位訪客會沿用上一位會員的設定，註冊時還會寫進新帳號
+        settings.setDefaultPassengers(Passengers.DEFAULT)
         // 先清本地旗標再登出 Firebase：中途被取消時頂多是「旗標已清、仍登入」，重開 App 仍是一致狀態
         settings.setLoggedIn(false)
         settings.setGuestMode(false)
