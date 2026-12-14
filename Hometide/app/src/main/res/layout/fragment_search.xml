@@ -73,7 +73,9 @@
                     android:textAppearance="@style/TextAppearance.Hometide.Label"
                     android:textColor="@color/color_primary" />
 
+                <!-- 字體放大時改為上下排列，解析按鈕移到輸入框下方（NFR-07） -->
                 <LinearLayout
+                    android:id="@+id/layoutAiRow"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"

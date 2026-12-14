@@ -41,6 +41,7 @@
                     android:id="@+id/tvCompareFastest"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
                     android:alpha="0.8"
                     android:letterSpacing="0.1"
                     android:text="@string/hwy_fastest"
@@ -53,14 +54,13 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:ellipsize="end"
-                android:maxLines="1"
                 android:textAppearance="@style/TextAppearance.Hometide.TicketRoute.Small" />
         </LinearLayout>
 
         <LinearLayout
             android:layout_width="@dimen/ticket_stub_max"
-            android:layout_height="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_vertical"
             android:gravity="center"
             android:orientation="vertical">
 
@@ -74,6 +74,7 @@
                 android:id="@+id/tvCompareNote"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:gravity="center"
                 android:textAppearance="@style/TextAppearance.Hometide.Caption.Large" />
         </LinearLayout>
     </com.group11.hometide.ui.widget.TicketView>
