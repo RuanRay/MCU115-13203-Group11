@@ -226,7 +226,7 @@
 
 #### FR-FAV-05 出發提醒分頁（M）
 
-- 每個提醒是一張車票：車次、日期、提前分鐘數、發車時間與起訖站，以及「將於 HH:mm 提醒（可能延遲數分鐘）」。
+- 每個提醒是一張車票：車次、日期、提前分鐘數、發車時間與起訖站，以及「將於 HH:mm 提醒」（未開啟精準鬧鐘時加註「（可能延遲數分鐘）」，見 FR-RMD-02）。
 - SCHEDULED 的提醒存根蓋「已預約」章，可左滑取消（同時取消 AlarmManager）。
 - 已觸發（FIRED）且已過發車時間的提醒變淡、存根改蓋灰色「已使用」章，保留 7 天後自動移除。
 
@@ -239,8 +239,10 @@
 
 #### FR-RMD-02 排程（M）
 
-- 使用 `AlarmManager.setAndAllowWhileIdle(RTC_WAKEUP, triggerAt, pendingIntent)`；PendingIntent 以 `reminderId` 為 requestCode，`FLAG_IMMUTABLE | FLAG_UPDATE_CURRENT`。
-- 不申請精準鬧鐘權限，畫面註明「提醒可能延遲數分鐘」。
+- 宣告 `SCHEDULE_EXACT_ALARM`。`canScheduleExactAlarms()` 為 true（或 Android 12 以下）時用 `AlarmManager.setExactAndAllowWhileIdle(RTC_WAKEUP, triggerAt, pendingIntent)`；否則退回 `setAndAllowWhileIdle`，對話框與 P5 註明「提醒可能延遲數分鐘」。PendingIntent 以 `reminderId` 為 requestCode，`FLAG_IMMUTABLE | FLAG_UPDATE_CURRENT`。（12-14 實作者決定：縮短提醒延遲；原為不申請精準鬧鐘權限）
+- Android 14 預設不授予：通知已開但未開精準鬧鐘時，P5 顯示「未開啟「鬧鐘與提醒」，提醒可能延遲數分鐘」橫幅，「前往設定」開 `ACTION_REQUEST_SCHEDULE_EXACT_ALARM`。
+- 使用者開啟後系統送出 `ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED`，BootReceiver 依 FR-RMD-04 重排成精準鬧鐘。
+- 已知限制：使用者撤銷權限時系統會取消本 App 的精準鬧鐘、且不送廣播，下次開啟 App 才會以非精準方式補排（FR-RMD-04）。
 
 #### FR-RMD-03 觸發與通知（M）
 
@@ -249,7 +251,7 @@
 
 #### FR-RMD-04 開機重排（M）
 
-- BootReceiver 收到 `ACTION_BOOT_COMPLETED` → 查詢所有 SCHEDULED 且觸發時間未過的提醒 → 重新排程；觸發時間已過但發車時間未過者立即發出通知。
+- BootReceiver 收到 `ACTION_BOOT_COMPLETED` 或 `SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED` → 查詢所有 SCHEDULED 且觸發時間未過的提醒 → 重新排程；觸發時間已過但發車時間未過者立即發出通知。
 - App 每次啟動也做同樣處理（使用者強制停止 App 時，系統會清掉 AlarmManager 排程）；SCHEDULED → FIRED 以條件更新確保同一提醒只通知一次。
 
 #### FR-RMD-05 通知權限（M）

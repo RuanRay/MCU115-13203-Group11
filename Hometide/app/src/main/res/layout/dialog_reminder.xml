@@ -34,7 +34,9 @@
             android:textAppearance="@style/TextAppearance.Hometide.Body" />
     </RadioGroup>
 
+    <!-- 開啟精準鬧鐘時隱藏（FR-RMD-02） -->
     <TextView
+        android:id="@+id/tvDelayNote"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"

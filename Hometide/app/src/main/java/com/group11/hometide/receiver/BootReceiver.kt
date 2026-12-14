@@ -1,5 +1,6 @@
 package com.group11.hometide.receiver
 
+import android.app.AlarmManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -13,7 +14,8 @@ import kotlinx.coroutines.launch
 class BootReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action != Intent.ACTION_BOOT_COMPLETED) return
+        // 開機，或使用者剛開啟「鬧鐘與提醒」（重排成精準鬧鐘，FR-RMD-02）
+        if (intent.action != Intent.ACTION_BOOT_COMPLETED && intent.action != AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED) return
         val app = context.applicationContext as HometideApp
         val pending = goAsync()
         app.appScope.launch {

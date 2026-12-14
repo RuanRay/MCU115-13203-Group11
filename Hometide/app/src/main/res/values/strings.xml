@@ -209,6 +209,8 @@
     <!-- 通知權限（FR-RMD-05；橫幅文案依 reminders.png，說明對話框文案經實作者確認） -->
     <string name="permission_banner">🔕 通知權限未開啟，提醒可能無法送達</string>
     <string name="permission_banner_action">前往設定 ›</string>
+    <string name="exact_alarm_banner">⏰ 未開啟「鬧鐘與提醒」，提醒可能延遲數分鐘</string>
+    <string name="reminder_note_scheduled_exact">將於 %1$s 提醒</string>
     <string name="notify_permission_title">開啟通知</string>
     <string name="notify_permission_body">出發提醒要透過通知送達。接下來請允許 Hometide 傳送通知。</string>
     <string name="btn_delete">刪除</string>
