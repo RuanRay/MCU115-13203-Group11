@@ -57,6 +57,14 @@ class UsageTracker(
         }
     }
 
+    /** B7：這次 session 以訪客開始、中途登入時，整筆 session 改記到 [uid]（P6 會員統計才算得到；之前的 page_visit 維持訪客）。須在主執行緒呼叫，與 onStart/onStop 不會交錯 */
+    fun claim(uid: String) {
+        val (start, u) = live ?: return
+        if (u != null) return
+        live = start to uid
+        enqueue { sessionId?.let { dao.claimSession(it, uid) } }
+    }
+
     /** FR-USG-02：進入頁面（Activity 的 onResume，或切換到某個分頁） */
     fun enterPage(name: String) {
         page = name to now()

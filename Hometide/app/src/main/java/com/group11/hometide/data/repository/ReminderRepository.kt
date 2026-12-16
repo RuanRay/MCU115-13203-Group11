@@ -58,7 +58,7 @@ class ReminderRepository(
      * uid 檢查是 FR-AUTH-05 的第二道防線：登出時取消排程失敗，也不會收到原帳號的提醒。
      */
     suspend fun fire(id: Long, uid: String?): TripReminder? = try {
-        dao.get(id)?.takeIf { it.status == ReminderStatus.SCHEDULED && it.uid == uid }?.also { dao.updateStatus(id, ReminderStatus.FIRED) }
+        dao.get(id)?.takeIf { it.status == ReminderStatus.SCHEDULED && it.uid == uid && dao.markFired(id) == 1 }
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
@@ -74,7 +74,7 @@ class ReminderRepository(
     }
 
     /**
-     * FR-RMD-04：開機後觸發時間未過的重新排程；觸發時間已過但發車時間未過的改為 FIRED 並回傳，由 BootReceiver 立即通知。
+     * FR-RMD-04：開機或 App 啟動後（強制停止會清掉排程），觸發時間未過的重新排程；觸發時間已過但發車時間未過的改為 FIRED 並回傳，由 BootReceiver 立即通知。
      * 只處理目前登入者 [uid] 的提醒（未登入時不處理）。
      */
     suspend fun rescheduleAfterBoot(uid: String?): List<TripReminder> = try {
@@ -84,8 +84,7 @@ class ReminderRepository(
                 scheduler.schedule(r)
                 null
             } else {
-                dao.updateStatus(r.id, ReminderStatus.FIRED)
-                r
+                r.takeIf { dao.markFired(r.id) == 1 }
             }
         }
     } catch (e: CancellationException) {

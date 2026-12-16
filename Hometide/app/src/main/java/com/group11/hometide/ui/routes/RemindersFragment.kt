@@ -19,6 +19,11 @@ import androidx.recyclerview.widget.RecyclerView
 import com.group11.hometide.R
 import com.group11.hometide.databinding.FragmentRemindersBinding
 import com.group11.hometide.ui.base.BaseActivity
+import com.group11.hometide.reminder.ReminderScheduler
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
 import com.group11.hometide.ui.base.NotificationPermission
 import com.group11.hometide.ui.base.asButtonForAccessibility
 import kotlinx.coroutines.launch
@@ -65,14 +70,30 @@ class RemindersFragment : Fragment(R.layout.fragment_reminders) {
             }
         }).attachToRecyclerView(b.rvReminders)
 
-        b.tvPermissionBanner.text = bannerText()
-        b.tvPermissionBanner.setOnClickListener { startActivity(NotificationPermission.settingsIntent(requireContext())) }
+        b.tvPermissionBanner.setOnClickListener {
+            val ctx = requireContext()
+            val target = if (NotificationPermission.isEnabled(ctx)) ReminderScheduler.settingsIntent(ctx) else NotificationPermission.settingsIntent(ctx)
+            try {
+                startActivity(target)
+            } catch (_: ActivityNotFoundException) {
+                // 少數 OEM 沒有該設定頁：開 App 資訊頁
+                startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${ctx.packageName}")))
+            }
+        }
         b.tvPermissionBanner.asButtonForAccessibility()
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 // 從系統設定回來時重新檢查
-                b.tvPermissionBanner.isVisible = !NotificationPermission.isEnabled(requireContext())
+                // 通知未開優先提示；通知已開但未開精準鬧鐘時提示「鬧鐘與提醒」（FR-RMD-02）
+                val ctx = requireContext()
+                val banner = when {
+                    !NotificationPermission.isEnabled(ctx) -> R.string.permission_banner
+                    !ReminderScheduler.canExact(ctx) -> R.string.exact_alarm_banner
+                    else -> null
+                }
+                b.tvPermissionBanner.isVisible = banner != null
+                banner?.let { b.tvPermissionBanner.text = bannerText(it) }
                 launch {
                     // 停在畫面時，發車時間過了也要變成「已使用」：每 60 秒重繪
                     while (true) {
@@ -99,7 +120,7 @@ class RemindersFragment : Fragment(R.layout.fragment_reminders) {
     }
 
     /** 「🔕 通知權限未開啟，提醒可能無法送達　前往設定 ›」，後半段藏青粗體 */
-    private fun bannerText(): CharSequence = SpannableStringBuilder(getString(R.string.permission_banner)).append("\u3000").apply {
+    private fun bannerText(message: Int): CharSequence = SpannableStringBuilder(getString(message)).append("\u3000").apply {
         val start = length
         append(getString(R.string.permission_banner_action))
         setSpan(StyleSpan(Typeface.BOLD), start, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)

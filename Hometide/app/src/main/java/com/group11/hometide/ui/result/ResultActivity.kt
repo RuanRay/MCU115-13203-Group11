@@ -76,11 +76,12 @@ class ResultActivity : BaseActivity() {
             val s = vm.state.value
             if (s.isGuest) showLoginPrompt() else vm.toggleFavorite()
         }
-        // 字體放大時一列放不下，排序自成一列（NFR-07）
+        // 字體放大時一列放不下，班次數與排序自成一列（NFR-07；B4：否則「共 N 班」被擠成直排）
         if (resources.fontScale > ONE_ROW_MAX_SCALE) {
-            binding.layoutResultBar.removeView(binding.spSort)
+            binding.layoutResultBar.removeView(binding.layoutCountSort)
             val params = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-            binding.root.addView(binding.spSort, binding.root.indexOfChild(binding.layoutResultBar) + 1, params)
+            binding.root.addView(binding.layoutCountSort, binding.root.indexOfChild(binding.layoutResultBar) + 1, params)
+            (binding.tvCount.layoutParams as ViewGroup.MarginLayoutParams).marginStart = 0
         }
         // FR-RES-04：選項依運具（國道客運沒有「僅對號列車」）
         val sortOptions = SortOption.optionsFor(vm.state.value.operator)

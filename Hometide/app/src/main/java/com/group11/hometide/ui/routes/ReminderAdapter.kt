@@ -7,6 +7,7 @@ import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.group11.hometide.R
+import com.group11.hometide.reminder.ReminderScheduler
 import com.group11.hometide.data.local.entity.Operator
 import com.group11.hometide.data.local.entity.ReminderStatus
 import com.group11.hometide.data.local.entity.TripReminder
@@ -47,7 +48,7 @@ class ReminderAdapter(private val now: () -> Long = System::currentTimeMillis) :
         val used = isUsed(r, now())
         val scheduled = r.status == ReminderStatus.SCHEDULED && !used
         b.tvReminderNote.text = if (scheduled) {
-            ctx.getString(R.string.reminder_note_scheduled, Instant.ofEpochMilli(r.triggerAt).atZone(zone).format(HHMM))
+            ctx.getString(if (ReminderScheduler.canExact(ctx)) R.string.reminder_note_scheduled_exact else R.string.reminder_note_scheduled, Instant.ofEpochMilli(r.triggerAt).atZone(zone).format(HHMM))
         } else {
             ctx.getString(R.string.reminder_note_fired)
         }

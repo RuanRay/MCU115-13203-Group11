@@ -108,7 +108,7 @@
 | 3 | 內容 | `viewPager` | ViewPager2 + 兩個 Fragment | — |
 | 4 | 車票夾項目 | `item_ticket_route` | TicketView | FR-FAV-01～04；左滑露出紅色「刪除」（AN-08）、長按 ≡ 拖曳 |
 | 5 | 出發提醒項目 | `item_ticket_reminder` | TicketView＋StampView | FR-FAV-05；「已預約」／「已使用」章；SCHEDULED 可左滑取消 |
-| 6 | 通知權限提示列 | `tvPermissionBanner` | TextView（芥末黃底） | FR-RMD-05，含「前往設定 ›」 |
+| 6 | 權限提示列 | `tvPermissionBanner` | TextView（芥末黃底） | FR-RMD-05、FR-RMD-02，含「前往設定 ›」。通知未開優先顯示「通知權限未開啟」（開通知設定）；否則精準鬧鐘未開時顯示「未開啟「鬧鐘與提醒」」（開鬧鐘與提醒設定） |
 | 7 | 底部導覽列 | `bottomNav` | BottomNavigationView | 目前項目：我的路線 |
 
 - **狀態：** 訪客（問號車票＋「登入後即可使用我的路線」＋登入按鈕）、空清單（空白票「還沒有收藏的路線」）。

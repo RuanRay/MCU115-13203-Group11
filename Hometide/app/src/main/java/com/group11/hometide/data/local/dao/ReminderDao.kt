@@ -38,6 +38,10 @@ interface ReminderDao {
     @Query("UPDATE trip_reminder SET status = :status WHERE id = :id")
     suspend fun updateStatus(id: Long, status: ReminderStatus)
 
+    /** SCHEDULED → FIRED；回傳 1 才發通知（鬧鐘與啟動補發同時處理同一筆時只發一次） */
+    @Query("UPDATE trip_reminder SET status = 'FIRED' WHERE id = :id AND status = 'SCHEDULED'")
+    suspend fun markFired(id: Long): Int
+
     @Query("SELECT * FROM trip_reminder WHERE id = :id")
     suspend fun get(id: Long): TripReminder?
 

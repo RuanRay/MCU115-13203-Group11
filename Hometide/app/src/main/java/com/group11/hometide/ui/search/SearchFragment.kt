@@ -9,14 +9,18 @@ import androidx.core.content.ContextCompat
 import com.group11.hometide.data.repository.TripDraft
 import android.app.DatePickerDialog
 import android.os.Bundle
+import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.AutoCompleteTextView
+import android.widget.LinearLayout
 import android.widget.SimpleCursorAdapter
 import android.widget.TextView
 import androidx.core.view.children
 import androidx.core.view.isVisible
+import androidx.core.view.updateLayoutParams
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
@@ -219,6 +223,19 @@ class SearchFragment : Fragment(R.layout.fragment_search) {
 
     /** FR-AI-01～05；FR-SRCH-06：點範例句帶入輸入框並立即解析 */
     private fun bindAiCard(b: FragmentSearchBinding) {
+        // NFR-07：字體放大時輸入框與按鈕同列會把提示句切掉，改為上下排列（B4）
+        if (resources.configuration.fontScale > ONE_ROW_MAX_SCALE) {
+            b.layoutAiRow.orientation = LinearLayout.VERTICAL
+            b.etAiQuery.updateLayoutParams<LinearLayout.LayoutParams> {
+                width = ViewGroup.LayoutParams.MATCH_PARENT
+                weight = 0f
+            }
+            b.btnParse.updateLayoutParams<LinearLayout.LayoutParams> {
+                marginStart = 0
+                topMargin = 2 * resources.getDimensionPixelSize(R.dimen.space_unit)
+                gravity = Gravity.END
+            }
+        }
         bindAiInput(aiVm, b.etAiQuery, b.btnParse, ::snackbar, ::fillFromAi)
         b.chipGroupExamples.children.forEach { chip ->
             chip.setOnClickListener {
@@ -318,5 +335,6 @@ class SearchFragment : Fragment(R.layout.fragment_search) {
         const val SWAP_MS = 300L
         const val HIGHLIGHT_ALPHA = 90 // 芥末黃半透明疊在車票上
         const val HIGHLIGHT_MS = 1_000L
+        const val ONE_ROW_MAX_SCALE = 1.15f // 同 ResultActivity
     }
 }

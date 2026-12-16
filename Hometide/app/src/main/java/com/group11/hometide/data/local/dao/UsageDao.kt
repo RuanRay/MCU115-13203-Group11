@@ -49,6 +49,10 @@ interface UsageDao {
     )
     suspend fun topPages(uid: String?, from: Long, limit: Int): List<PageTotal>
 
+    /** B7：以訪客開始的 session 中途登入，改記到該會員 */
+    @Query("UPDATE app_session SET uid = :uid WHERE id = :id AND uid IS NULL")
+    suspend fun claimSession(id: Long, uid: String)
+
     /** FR-SYNC-02：已結束、尚未上傳的 session（使用中的那筆不傳，實作者確認） */
     @Query("SELECT * FROM app_session WHERE synced = 0 AND end_at IS NOT NULL ORDER BY start_at LIMIT :limit")
     suspend fun unsyncedSessions(limit: Int): List<AppSession>

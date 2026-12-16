@@ -2,8 +2,10 @@ package com.group11.hometide.ui.result
 
 import android.content.Context
 import android.view.LayoutInflater
+import androidx.core.view.isVisible
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.group11.hometide.R
+import com.group11.hometide.reminder.ReminderScheduler
 import com.group11.hometide.data.local.entity.Operator
 import com.group11.hometide.data.local.entity.TimetableCache
 import com.group11.hometide.data.local.entity.TripReminder
@@ -38,6 +40,7 @@ object ReminderDialog {
         now: Long = System.currentTimeMillis(),
     ) {
         val b = DialogReminderBinding.inflate(LayoutInflater.from(context))
+        b.tvDelayNote.isVisible = !ReminderScheduler.canExact(context)
         val departAt = ReminderRules.departAt(train.travelDate, train.departTime)
         val buttons = listOf(b.rbBefore15, b.rbBefore30, b.rbBefore60)
         ReminderRules.OPTIONS.zip(buttons).forEach { (min, rb) ->

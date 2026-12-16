@@ -12,7 +12,7 @@
 | Receiver | 監聽 | exported | 動作 |
 |---|---|---|---|
 | ReminderReceiver | 自訂 action `com.group11.hometide.ACTION_TRIP_REMINDER`（由 AlarmManager 送出，extra：reminderId） | false | 發出通知、更新狀態為 FIRED |
-| BootReceiver | `android.intent.action.BOOT_COMPLETED` | true（系統廣播需要） | 重新排定提醒（FR-RMD-04） |
+| BootReceiver | `android.intent.action.BOOT_COMPLETED`、`android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED` | true（系統廣播需要） | 重新排定提醒（FR-RMD-04；開啟精準鬧鐘後重排，FR-RMD-02） |
 
 - 網路狀態以 `ConnectivityManager.registerDefaultNetworkCallback` 監聽（非 Receiver），由 `NetworkMonitor` 以 StateFlow 提供給 ViewModel。
 
@@ -32,6 +32,7 @@
 <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+<uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
 <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
 <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
 
@@ -49,6 +50,7 @@
     <receiver android:name=".receiver.BootReceiver" android:exported="true">
         <intent-filter>
             <action android:name="android.intent.action.BOOT_COMPLETED" />
+            <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
         </intent-filter>
     </receiver>
     <provider android:name=".provider.StationProvider"

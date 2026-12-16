@@ -39,7 +39,7 @@
 
 #### FR-AUTH-05 登出（M）
 
-- P6 點「登出」→ 確認對話框「確定要登出嗎？已設定的提醒會被取消」→ 確定後：`FirebaseAuth.signOut()`、取消該使用者所有 SCHEDULED 提醒的 AlarmManager 排程、清除 DataStore 登入資訊、以 `FLAG_ACTIVITY_CLEAR_TASK` 回到 P1。
+- P6 點「登出」→ 確認對話框「確定要登出嗎？已設定的提醒會被取消」→ 確定後：`FirebaseAuth.signOut()`、取消該使用者所有 SCHEDULED 提醒的 AlarmManager 排程、清除 DataStore 登入資訊、本機預設乘客重設為「全票 1」（雲端不動，見 FR-SET-02）、以 `FLAG_ACTIVITY_CLEAR_TASK` 回到 P1。
 - 本地的收藏與紀錄保留（以 uid 區分），下次同帳號登入仍可使用。
 - **AC：** 登出後按返回鍵無法回到登入前的頁面；不再收到原帳號的提醒。
 
@@ -89,6 +89,7 @@
 
 - P3 底部列出最近 5 筆不重複的查詢（運具＋起訖站），顯示上次查詢的日期。
 - 點一筆 → 以「今天」查詢該路線；長按 → 刪除該筆紀錄。
+- 只列出、只刪除目前身分（會員 uid／訪客）的紀錄（FR-AUTH-05）。
 
 #### FR-SRCH-08 乘客與票種（M）
 
@@ -225,7 +226,7 @@
 
 #### FR-FAV-05 出發提醒分頁（M）
 
-- 每個提醒是一張車票：車次、日期、提前分鐘數、發車時間與起訖站，以及「將於 HH:mm 提醒（可能延遲數分鐘）」。
+- 每個提醒是一張車票：車次、日期、提前分鐘數、發車時間與起訖站，以及「將於 HH:mm 提醒」（未開啟精準鬧鐘時加註「（可能延遲數分鐘）」，見 FR-RMD-02）。
 - SCHEDULED 的提醒存根蓋「已預約」章，可左滑取消（同時取消 AlarmManager）。
 - 已觸發（FIRED）且已過發車時間的提醒變淡、存根改蓋灰色「已使用」章，保留 7 天後自動移除。
 
@@ -238,8 +239,10 @@
 
 #### FR-RMD-02 排程（M）
 
-- 使用 `AlarmManager.setAndAllowWhileIdle(RTC_WAKEUP, triggerAt, pendingIntent)`；PendingIntent 以 `reminderId` 為 requestCode，`FLAG_IMMUTABLE | FLAG_UPDATE_CURRENT`。
-- 不申請精準鬧鐘權限，畫面註明「提醒可能延遲數分鐘」。
+- 宣告 `SCHEDULE_EXACT_ALARM`。`canScheduleExactAlarms()` 為 true（或 Android 12 以下）時用 `AlarmManager.setExactAndAllowWhileIdle(RTC_WAKEUP, triggerAt, pendingIntent)`；否則退回 `setAndAllowWhileIdle`，對話框與 P5 註明「提醒可能延遲數分鐘」。PendingIntent 以 `reminderId` 為 requestCode，`FLAG_IMMUTABLE | FLAG_UPDATE_CURRENT`。（12-14 實作者決定：縮短提醒延遲；原為不申請精準鬧鐘權限）
+- Android 14 預設不授予：通知已開但未開精準鬧鐘時，P5 顯示「未開啟「鬧鐘與提醒」，提醒可能延遲數分鐘」橫幅，「前往設定」開 `ACTION_REQUEST_SCHEDULE_EXACT_ALARM`。
+- 使用者開啟後系統送出 `ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED`，BootReceiver 依 FR-RMD-04 重排成精準鬧鐘。
+- 已知限制：使用者撤銷權限時系統會取消本 App 的精準鬧鐘、且不送廣播，下次開啟 App 才會以非精準方式補排（FR-RMD-04）。
 
 #### FR-RMD-03 觸發與通知（M）
 
@@ -248,7 +251,8 @@
 
 #### FR-RMD-04 開機重排（M）
 
-- BootReceiver 收到 `ACTION_BOOT_COMPLETED` → 查詢所有 SCHEDULED 且觸發時間未過的提醒 → 重新排程；觸發時間已過但發車時間未過者立即發出通知。
+- BootReceiver 收到 `ACTION_BOOT_COMPLETED` 或 `SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED` → 查詢所有 SCHEDULED 且觸發時間未過的提醒 → 重新排程；觸發時間已過但發車時間未過者立即發出通知。
+- App 每次啟動也做同樣處理（使用者強制停止 App 時，系統會清掉 AlarmManager 排程）；SCHEDULED → FIRED 以條件更新確保同一提醒只通知一次。
 
 #### FR-RMD-05 通知權限（M）
 
@@ -259,6 +263,7 @@
 #### FR-USG-01 App 開啟與關閉（M）
 
 - `ProcessLifecycleOwner` 的 `onStart` 新增 `app_session`（start_at）；`onStop` 寫入 end_at 與 duration_ms。
+- 以訪客開始的 session 若中途登入，該 session 的 uid 改為登入的會員（之前的 page_visit 維持訪客）。
 
 #### FR-USG-02 頁面停留時間（M）
 
@@ -322,6 +327,7 @@
 
 - 個人頁會員證「預設運具」旁顯示「預設乘客：<組合> ›」，點擊開啟同一個「選擇乘客」面板（此時標題列右側說明改為「設為預設」，不顯示「設為我的預設」按鈕）。
 - 預設值為「全票 1」。存於 DataStore；會員另同步到 Firestore `users/{uid}.defaultPassengers`，登入時以雲端值覆蓋本機。
+- 登出時本機值清回「全票 1」，不改動 Firestore；再登入時以雲端值覆蓋（避免下一位訪客沿用、或註冊時寫進新帳號）。
 - 訪客也可設定，只存在本機。
 - 預設乘客用於：新查詢的初始值、車票夾、下一班、回家方式比較（FR-HWY-04）的價格。
 

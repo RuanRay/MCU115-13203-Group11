@@ -58,8 +58,8 @@ class TransitRepositoryTest {
 
     private object NoHistory : SearchHistoryDao {
         override suspend fun insert(history: SearchHistory) = Unit
-        override fun recent(limit: Int): Flow<List<RecentSearch>> = emptyFlow()
-        override suspend fun deleteRoute(operator: Operator, originId: String, destId: String) = Unit
+        override fun recent(uid: String?, limit: Int): Flow<List<RecentSearch>> = emptyFlow()
+        override suspend fun deleteRoute(uid: String?, operator: Operator, originId: String, destId: String) = Unit
     }
 
     private class FakeApi(

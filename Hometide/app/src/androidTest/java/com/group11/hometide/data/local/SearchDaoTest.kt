@@ -31,8 +31,8 @@ class SearchDaoTest {
     @After
     fun tearDown() = db.close()
 
-    private fun history(op: Operator, from: String, to: String, date: String, at: Long) =
-        SearchHistory(0, null, op, from, to, date, SearchSource.MANUAL, at)
+    private fun history(op: Operator, from: String, to: String, date: String, at: Long, uid: String? = null) =
+        SearchHistory(0, uid, op, from, to, date, SearchSource.MANUAL, at)
 
     @Test
     fun recent_distinctLatestFirst_withNames_limit5() = runBlocking {
@@ -43,7 +43,7 @@ class SearchDaoTest {
         dao.insert(history(Operator.THSR, "1000", "1070", "2026-11-01", 20))
         for (i in 1..5) dao.insert(history(Operator.BUS, "A$i", "B", "2026-11-0$i", i.toLong()))
 
-        val recent = dao.recent(5).first()
+        val recent = dao.recent(null, 5).first()
         assertEquals(5, recent.size)
         assertEquals("臺南" to "桃園", recent[0].originName to recent[0].destName)
         assertEquals("2026-11-20", recent[0].travelDate)
@@ -57,8 +57,24 @@ class SearchDaoTest {
         dao.insert(history(Operator.TRA, "4220", "1080", "2026-11-08", 10))
         dao.insert(history(Operator.TRA, "4220", "1080", "2026-11-09", 11))
         dao.insert(history(Operator.TRA, "1080", "4220", "2026-11-09", 12))
-        dao.deleteRoute(Operator.TRA, "4220", "1080")
-        assertEquals(listOf("1080"), dao.recent(5).first().map { it.originId })
+        dao.deleteRoute(null, Operator.TRA, "4220", "1080")
+        assertEquals(listOf("1080"), dao.recent(null, 5).first().map { it.originId })
+    }
+
+    /** B6／FR-AUTH-05：最近查詢與刪除只限同一身分；同路線各身分取自己的最新一筆 */
+    @Test
+    fun recent_andDelete_scopedByUid() = runBlocking {
+        val dao = db.searchHistoryDao()
+        dao.insert(history(Operator.TRA, "4220", "1080", "2026-11-08", 10, uid = "m1"))
+        dao.insert(history(Operator.TRA, "4220", "1080", "2026-11-20", 30)) // 訪客同路線較新，不可蓋掉會員那筆
+        dao.insert(history(Operator.THSR, "1000", "1070", "2026-11-01", 20, uid = "m1"))
+
+        assertEquals(listOf("4220"), dao.recent(null, 5).first().map { it.originId })
+        assertEquals(listOf("2026-11-01", "2026-11-08"), dao.recent("m1", 5).first().map { it.travelDate })
+
+        dao.deleteRoute(null, Operator.TRA, "4220", "1080")
+        assertEquals(emptyList<String>(), dao.recent(null, 5).first().map { it.originId })
+        assertEquals(2, dao.recent("m1", 5).first().size)
     }
 
     /** FR-BUS-01：輸入縣市名列出該縣市站牌，排在站名相符者之後 */

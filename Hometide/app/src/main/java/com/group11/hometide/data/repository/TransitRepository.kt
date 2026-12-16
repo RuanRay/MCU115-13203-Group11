@@ -143,7 +143,7 @@ class TransitRepository(
         }
 
     /** FR-SRCH-07：最近 5 筆不重複查詢 */
-    fun recentSearches(): Flow<List<RecentSearch>> = historyDao.recent(RECENT_LIMIT)
+    fun recentSearches(uid: String?): Flow<List<RecentSearch>> = historyDao.recent(uid, RECENT_LIMIT)
 
     /** FR-SRCH-01：查詢條件寫入 search_history */
     suspend fun saveSearch(
@@ -160,8 +160,8 @@ class TransitRepository(
     }
 
     /** FR-SRCH-07：長按刪除該路線的紀錄 */
-    suspend fun deleteRecent(item: RecentSearch): Result<Unit> = guarded("Search history delete failed") {
-        historyDao.deleteRoute(item.operator, item.originId, item.destId)
+    suspend fun deleteRecent(uid: String?, item: RecentSearch): Result<Unit> = guarded("Search history delete failed") {
+        historyDao.deleteRoute(uid, item.operator, item.originId, item.destId)
         Result.Success(Unit)
     }
 

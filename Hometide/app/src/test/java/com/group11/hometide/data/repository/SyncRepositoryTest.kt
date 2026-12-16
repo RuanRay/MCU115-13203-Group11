@@ -49,6 +49,7 @@ class SyncRepositoryTest {
         override suspend fun closeSession(id: Long, endAt: Long) = Unit
         override suspend fun insertVisit(visit: PageVisit): Long = TODO()
         override suspend fun fixUnclosed() = 0
+        override suspend fun claimSession(id: Long, uid: String) = Unit
         override suspend fun sessionCount(uid: String?, from: Long) = sessions.count { it.uid == uid && it.startAt >= from }
         override suspend fun totalDuration(uid: String?, from: Long) = sessions.filter { it.uid == uid && it.startAt >= from }.sumOf { it.durationMs }
         override suspend fun topPages(uid: String?, from: Long, limit: Int) = listOf(PageTotal("SearchFragment", 1_000))

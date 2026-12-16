@@ -41,6 +41,9 @@ class UsageTrackerTest {
         override suspend fun visitsOf(sessionIds: List<Long>) = emptyList<PageVisit>()
         override suspend fun markSessionsSynced(ids: List<Long>) = Unit
         override suspend fun markVisitsSynced(sessionIds: List<Long>) = Unit
+        override suspend fun claimSession(id: Long, uid: String) {
+            sessions[id.toInt() - 1] = sessions[id.toInt() - 1].copy(uid = uid)
+        }
     }
 
     private val dao = FakeDao()
@@ -80,5 +83,17 @@ class UsageTrackerTest {
         assertEquals(0L, tracker.liveSessionMs("u1", 20_000))
         tracker.onStop(owner)
         assertEquals(0L, tracker.liveSessionMs("u1", 0))
+    }
+
+    /** B7：訪客開啟、中途登入 → session 記到會員；已是會員的 session 不被改 */
+    @Test
+    fun claim_guestSessionBecomesMember() {
+        uid = null
+        tracker.onStart(owner)
+        tracker.claim("u1")
+        tracker.claim("u2")
+        assertEquals("u1", dao.sessions.single().uid)
+        now += 1_000
+        assertEquals(1_000L, tracker.liveSessionMs("u1", 0))
     }
 }
