@@ -250,7 +250,7 @@ class SearchFragment : Fragment(R.layout.fragment_search) {
     /** FR-SRCH-01、02、03、FR-BUS-01 */
     private fun bindManualTicket(b: FragmentSearchBinding) {
         val labels = Operator.entries.map { getString(it.labelRes) }
-        b.spOperator.adapter = ArrayAdapter(requireContext(), R.layout.item_operator_spinner, labels)
+        b.spOperator.adapter = ArrayAdapter(requireContext(), R.layout.item_operator_chip, labels)
             .apply { setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
         b.spOperator.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) =

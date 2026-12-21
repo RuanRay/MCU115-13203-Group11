@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- P3 運具切換晶片外框（實作者 12-21 決定，選項 B）：與範例句晶片 Widget.Hometide.Chip.Example 同色、同圓角 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/color_surface" />
+    <corners android:radius="@dimen/corner_floating_input" />
+    <stroke android:width="@dimen/button_stroke_width" android:color="@color/color_primary" />
+</shape>
