@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- spOperator 選取後的顯示：外框晶片「台鐵 ▾」，讓運具看得出可切換（實作者 12-21 決定，選項 B）。
+     ▾ 用 drawableRight：Spinner 量寬度時 View 尚未附加，drawableEnd 還沒解析、不算進寬度，右側會被切掉。
      item_operator_spinner 另供排序、統計區間使用，不共用 -->
 <TextView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"
     android:background="@drawable/bg_operator_chip"
-    app:drawableEndCompat="@drawable/ic_arrow_drop_down"
+    app:drawableRightCompat="@drawable/ic_arrow_drop_down"
     android:drawablePadding="2dp"
     app:drawableTint="@color/color_primary"
     android:gravity="center_vertical"

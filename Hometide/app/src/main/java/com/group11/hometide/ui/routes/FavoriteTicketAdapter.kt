@@ -40,13 +40,20 @@ class FavoriteTicketAdapter(
         val b = ItemTicketRouteBinding.inflate(LayoutInflater.from(parent.context), parent, false)
         if (horizontal) {
             // 橫向：一張約占 82% 寬，露出下一張提示可滑動（home.png）
-            b.root.layoutParams = b.root.layoutParams.apply { width = (parent.width * HORIZONTAL_WIDTH).toInt() }
+            // 取 LayoutManager 量測中的寬度：重建畫面時收藏比第一次排版更早到，parent.width 還是 0
+            val rowWidth = (parent as RecyclerView).layoutManager!!.width
+            b.root.layoutParams = b.root.layoutParams.apply { width = (rowWidth * HORIZONTAL_WIDTH).toInt() }
             b.root.setPaddingRelative(0, b.root.paddingTop, parent.resources.getDimensionPixelSize(R.dimen.ticket_gap), b.root.paddingBottom)
         }
         return Holder(b)
     }
 
     @SuppressLint("ClickableViewAccessibility")
+    /** 橫向清單只在排版時決定高度：捲動後進場的車票可能是兩行站名、比較高，要重新量，否則底部被裁 */
+    override fun onViewAttachedToWindow(holder: Holder) {
+        if (horizontal) holder.itemView.post { holder.itemView.requestLayout() }
+    }
+
     override fun onBindViewHolder(holder: Holder, position: Int) {
         val card = getItem(position)
         val b = holder.binding
@@ -58,7 +65,8 @@ class FavoriteTicketAdapter(
 
         b.tvRouteMeta.text = metaText(ctx, card)
         b.tvRouteMeta.setTextColor(muted)
-        b.tvRouteStations.text = ctx.getString(R.string.result_route, card.originName, card.destName)
+        b.tvRouteStations.text = ctx.getString(R.string.result_route, card.originName.unbroken(), card.destName.unbroken())
+        b.tvRouteStations.contentDescription = ctx.getString(R.string.result_route, card.originName, card.destName) // TalkBack 不念斷行控制字元
         b.tvRouteStations.setTextColor(main)
         b.tvNextTrain.text = nextText(ctx, card.next)
         b.tvNextTrain.setTextColor(main)
@@ -134,6 +142,9 @@ class FavoriteTicketAdapter(
             next.fare?.total?.let { ctx.getString(R.string.next_train_with_fare, base, ctx.priceText(it, next.fare.approx)) } ?: base
         }
     }
+
+    /** 站名內不斷行（WORD JOINER），兩行時斷在「→」旁；單一站名比一行還長時系統仍會斷開 */
+    private fun String.unbroken() = codePoints().toArray().joinToString("\u2060") { String(Character.toChars(it)) }
 
     private fun color(ctx: Context, id: Int) = ContextCompat.getColor(ctx, id)
 

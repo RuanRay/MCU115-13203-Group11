@@ -145,10 +145,11 @@
                             android:visibility="gone" />
                     </LinearLayout>
 
-                    <!-- 存根：特大字倒數＋票價（AN-13 翻牌於 7-3） -->
+                    <!-- 存根：特大字倒數＋票價（AN-13）。高度用 wrap_content，內容比本體高時才會撐高車票，票價不被切掉 -->
                     <LinearLayout
                         android:layout_width="@dimen/ticket_stub_max"
-                        android:layout_height="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center_vertical"
                         android:gravity="center"
                         android:orientation="vertical"
                         android:paddingVertical="12dp">

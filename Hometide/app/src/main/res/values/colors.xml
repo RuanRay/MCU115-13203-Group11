@@ -28,4 +28,8 @@
     <color name="splash_lamp_off">#5A6478</color>
     <!-- 主票上的芥末黃文字與章；深色主票本身是芥末黃，改用主票文字色（NFR-07，實作者確認） -->
     <color name="accent_on_main">@color/color_accent</color>
+    <!-- App 圖示：固定用淺色票的藏青、紙色、芥末黃，不隨深色模式變色（values-night 刻意不提供） -->
+    <color name="launcher_navy">#23395B</color>
+    <color name="launcher_paper">#F5EEDC</color>
+    <color name="launcher_stub">#E0A526</color>
 </resources>
