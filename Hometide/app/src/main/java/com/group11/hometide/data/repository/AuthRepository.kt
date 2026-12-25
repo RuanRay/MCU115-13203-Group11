@@ -20,6 +20,7 @@ import com.group11.hometide.util.Passengers
 import com.group11.hometide.util.Result
 import com.group11.hometide.util.await
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -28,6 +29,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.cancellation.CancellationException
 
@@ -124,16 +126,23 @@ class AuthRepository(
         settings.setGuestMode(true)
     }
 
-    /** FR-AUTH-05：本地收藏與紀錄保留（以 uid 區分）；預設乘客不分 uid，清回全票 1（雲端仍保留，再登入時還原） */
+    /** FR-AUTH-05：本地收藏與紀錄保留（以 uid 區分）；user_profile（含 Email）刪除，再登入時從雲端讀回（讀不到時同首次登入，用備援暱稱）；預設乘客不分 uid，清回全票 1（雲端仍保留，再登入時還原） */
     suspend fun logout() {
         // 先取消提醒：失敗時（只會記 log）仍繼續登出，不讓使用者卡在登入狀態
-        currentUid?.let { reminders.cancelAll(it) }
+        val uid = currentUid
+        uid?.let { reminders.cancelAll(it) }
         // B1：不清的話，下一位訪客會沿用上一位會員的設定，註冊時還會寫進新帳號
         settings.setDefaultPassengers(Passengers.DEFAULT)
         // 先清本地旗標再登出 Firebase：中途被取消時頂多是「旗標已清、仍登入」，重開 App 仍是一致狀態
         settings.setLoggedIn(false)
         settings.setGuestMode(false)
         auth.signOut()
+        // 登出後才刪：先刪的話，個人頁會在登出途中閃過備援暱稱。NonCancellable：登出後就拿不到 uid，中斷會讓 Email 一直留在本機
+        uid?.let {
+            withContext(NonCancellable) {
+                runCatching { profiles.delete(it) }.onFailure { e -> Log.w(TAG, "Profile delete failed: ${e.javaClass.simpleName}") }
+            }
+        }
     }
 
     private suspend fun markLoggedIn() {

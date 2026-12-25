@@ -10,9 +10,12 @@ import com.group11.hometide.data.local.entity.FavoriteRoute
 import com.group11.hometide.data.local.entity.Operator
 import com.group11.hometide.data.local.entity.PageVisit
 import com.group11.hometide.data.local.entity.ReminderStatus
+import com.group11.hometide.data.local.entity.SearchHistory
+import com.group11.hometide.data.local.entity.SearchSource
 import com.group11.hometide.data.local.entity.Station
 import com.group11.hometide.data.local.entity.TimetableCache
 import com.group11.hometide.data.local.entity.TripReminder
+import com.group11.hometide.data.local.entity.UserProfile
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -161,6 +164,30 @@ class DaoTest {
         val ids = dao.observe("u1").first().map { it.id }
         dao.updateOrder(ids.reversed())
         assertEquals(listOf("D", "C", "B"), dao.observe("u1").first().map { it.destId })
+    }
+
+    // ---- UserProfileDao ----
+
+    /** FR-AUTH-05：登出只刪該 uid 的會員資料；其他帳號與收藏、查詢紀錄、使用紀錄保留 */
+    @Test
+    fun deleteProfile_onlyThatUid_keepsOtherData() = runBlocking {
+        val dao = db.userProfileDao()
+        listOf("u1", "u2").forEach { dao.upsert(UserProfile(it, "$it@example.com", it, Operator.TRA, 1)) }
+        db.favoriteDao().toggle(fav("A", "B"))
+        db.searchHistoryDao().insert(SearchHistory(0, "u1", Operator.TRA, "A", "B", "2026-12-25", SearchSource.MANUAL, 1))
+        val session = db.usageDao().openSession(AppSession(uid = "u1", deviceId = "d", startAt = 1))
+        db.usageDao().insertVisit(PageVisit(sessionId = session, uid = "u1", pageName = "A", enterAt = 1, leaveAt = 2, durationMs = 1))
+
+        dao.delete("u1")
+
+        assertNull(dao.get("u1"))
+        assertEquals("u2", dao.get("u2")?.nickname)
+        listOf("favorite_route", "search_history", "app_session", "page_visit").forEach { table ->
+            db.query("SELECT COUNT(*) FROM $table WHERE uid = 'u1'", null).use { c ->
+                c.moveToFirst()
+                assertEquals(table, 1, c.getInt(0))
+            }
+        }
     }
 
     // ---- ReminderDao ----

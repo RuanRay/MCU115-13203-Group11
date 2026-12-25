@@ -17,4 +17,7 @@ interface UserProfileDao {
 
     @Query("SELECT * FROM user_profile WHERE uid = :uid")
     fun observe(uid: String): Flow<UserProfile?>
+
+    @Query("DELETE FROM user_profile WHERE uid = :uid")
+    suspend fun delete(uid: String)
 }
