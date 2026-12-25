@@ -43,7 +43,8 @@ class ReminderAdapter(private val now: () -> Long = System::currentTimeMillis) :
             ctx.getString(R.string.reminder_meta_rail, r.trainTypeName, r.trainNo, date)
         }
         b.tvReminderBefore.text = ctx.getString(R.string.reminder_before, r.remindBeforeMin)
-        b.tvReminderRoute.text = ctx.getString(R.string.reminder_route, depart.format(HHMM), r.originName, r.destName)
+        b.tvReminderRoute.text = ctx.getString(R.string.reminder_route, depart.format(HHMM), r.originName.unbroken(), r.destName.unbroken())
+        b.tvReminderRoute.contentDescription = ctx.getString(R.string.reminder_route, depart.format(HHMM), r.originName, r.destName) // TalkBack 不念斷行控制字元
 
         val used = isUsed(r, now())
         val scheduled = r.status == ReminderStatus.SCHEDULED && !used

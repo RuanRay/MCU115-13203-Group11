@@ -143,9 +143,6 @@ class FavoriteTicketAdapter(
         }
     }
 
-    /** 站名內不斷行（WORD JOINER），換行時斷在「→」旁；單一站名比一行還長時系統仍會斷開 */
-    private fun String.unbroken() = codePoints().toArray().joinToString("\u2060") { String(Character.toChars(it)) }
-
     private fun color(ctx: Context, id: Int) = ContextCompat.getColor(ctx, id)
 
     private fun Int.withAlpha(alpha: Int) = (this and 0x00FFFFFF) or (alpha shl 24)
@@ -161,6 +158,9 @@ class FavoriteTicketAdapter(
         const val MUTED_ALPHA = 0xCC // 80%：深色主票上 70% 的對比不足 4.5:1
     }
 }
+
+/** 站名內不斷行（WORD JOINER），換行時斷在「→」旁；單一站名比一行還長時系統仍會斷開 */
+internal fun String.unbroken() = codePoints().toArray().joinToString("\u2060") { String(Character.toChars(it)) }
 
 /** 收藏的 id 依目前順序（拖曳後寫回 sort_order 用） */
 val List<FavoriteCard>.routeIds: List<Long> get() = map { it.route.id }

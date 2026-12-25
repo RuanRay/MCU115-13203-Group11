@@ -44,7 +44,8 @@ class HighwayRepositoryTest {
         "桃園市", "臺南市", DriveDto(185),
         listOf(
             CompareOptionDto("THSR", "高鐵・桃園站", "14:31", "15:36", 26, 50, 160, "含轉乘"),
-            CompareOptionDto("TRA", "台鐵", null, null, null, null, null, "今日已無班次"),
+            CompareOptionDto("TRA", "台鐵・自強 139", "14:32", "18:11", 27, null, 246, "27 分後"),
+            CompareOptionDto("BUS", "國道客運", null, null, null, null, null, "今日已無班次"),
         ),
         "THSR",
     )
@@ -107,7 +108,7 @@ class HighwayRepositoryTest {
         assertEquals(185, res.traffic.estimatedMin)
         assertEquals(listOf(RoadLevel.SMOOTH to false, RoadLevel.JAM to true), res.traffic.segments.map { it.level to it.closed })
         assertEquals("THSR", res.compare?.fastest)
-        assertEquals(listOf(CompareMode.THSR, CompareMode.TRA), res.compare?.options?.map { it.mode })
+        assertEquals(CompareMode.entries, res.compare?.options?.map { it.mode })
         assertNull(res.error)
         assertEquals(now, cache.rows[q.routeKey]?.updatedAt)
     }
@@ -133,13 +134,52 @@ class HighwayRepositoryTest {
         assertEquals(Result.Failure(AppError.NetworkError), repo().load(q))
     }
 
+    /** 舊班次可能已開走：FR-HWY-04 查不到時顯示「—」、不參與最快；縣市與運具名稱沿用快取 */
     @Test
-    fun load_onlyCompareFails_keepsTraffic_andUsesCachedCompare() = runBlocking {
+    fun load_onlyCompareFails_keepsTraffic_andShowsNoTrips() = runBlocking {
         repo().load(q)
+        now += 3 * 3_600_000
         api.compare = { throw IOException("offline") }
         val res = (repo().load(q) as Result.Success).data
         assertNull(res.error)
-        assertEquals("THSR", res.compare?.fastest)
+        assertEquals(185, res.traffic.estimatedMin)
+        val c = res.compare!!
+        assertEquals("桃園市" to "臺南市", c.fromCity to c.toCity)
+        assertEquals("", c.fastest)
+        assertEquals(
+            listOf(CompareMode.THSR to "高鐵", CompareMode.TRA to "台鐵", CompareMode.BUS to "國道客運")
+                .map { (mode, name) -> CompareOption(mode, name, null, null, null, "—") },
+            c.options,
+        )
+
+        // 舊班次也不可用新的時間存回快取，之後離線時才不會再出現
+        api.traffic = { throw IOException("offline") }
+        val offline = (repo().load(q) as Result.Success).data
+        assertTrue(offline.compare!!.options.all { it.departTime == null })
+    }
+
+    /** 限流等非離線錯誤沒有橫幅，舊班次會看不出是舊的：同樣不顯示 */
+    @Test
+    fun load_trafficFailsNotOffline_showsNoOldTrips() = runBlocking {
+        repo().load(q)
+        val serverError = { throw HttpException(Response.error<Any>(500, "".toResponseBody())) }
+        api.traffic = { serverError() }
+        val fresh = (repo().load(q) as Result.Success).data
+        assertTrue(fresh.error != null && fresh.error != AppError.NetworkError)
+        assertEquals("比較這次有成功，用新的", "THSR", fresh.compare?.fastest)
+
+        api.compare = { serverError() }
+        val res = (repo().load(q) as Result.Success).data
+        assertEquals(185, res.traffic.estimatedMin)
+        assertTrue(res.compare!!.options.all { it.departTime == null })
+    }
+
+    @Test
+    fun load_onlyCompareFails_withoutCache_hidesCompare() = runBlocking {
+        api.compare = { throw IOException("offline") }
+        val res = (repo().load(q) as Result.Success).data
+        assertNull(res.compare)
+        assertNull(res.error)
     }
 
     @Test

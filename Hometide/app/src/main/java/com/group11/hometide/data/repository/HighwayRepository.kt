@@ -55,8 +55,9 @@ class HighwayRepository(
 
     /**
      * FR-HWY-02～05：同時取路況與比較；成功時寫入 highway_cache。
-     * - 路況失敗：有快取就回快取並附上錯誤（畫面顯示離線橫幅與最後更新時間），沒有才回 Failure
-     * - 只有比較失敗：照常顯示路況，比較沿用快取（沒有就不顯示）
+     * - 路況失敗：有快取就回快取並附上錯誤，沒有才回 Failure。離線時畫面有橫幅與最後更新時間；
+     *   其他錯誤沒有橫幅，所以快取的班次比照下一項處理
+     * - 只有比較失敗：照常顯示路況；快取的班次可能已開走，三種運具改顯示「—」（FR-HWY-04），沒有快取就不顯示
      */
     suspend fun load(q: HighwayQuery): Result<HighwayResult> = guarded("Highway load failed") {
         lastQuery = q
@@ -66,17 +67,18 @@ class HighwayRepository(
             t.await() to c.await()
         }
         val cached = readCache(q)
+        val latest = (compare as? Result.Success)?.let { toCompare(it.data.data) } ?: cached?.compare?.withoutTrips()
         when (traffic) {
             is Result.Failure ->
                 if (cached != null && traffic.error != AppError.NotFound) {
-                    Result.Success(cached.copy(error = traffic.error))
+                    val offline = traffic.error == AppError.NetworkError
+                    Result.Success(cached.copy(compare = if (offline) cached.compare else latest, error = traffic.error))
                 } else {
                     traffic
                 }
             is Result.Success -> {
                 val t = toTraffic(traffic.data.data) ?: return@guarded Result.Failure(AppError.ParseError)
-                val c = (compare as? Result.Success)?.let { toCompare(it.data.data) } ?: cached?.compare
-                val result = HighwayResult(t, c, now(), null)
+                val result = HighwayResult(t, latest, now(), null)
                 cacheDao.put(q.routeKey, gson.toJson(result.copy(error = null)), result.updatedAt)
                 Result.Success(result)
             }
@@ -198,14 +200,20 @@ data class CompareOption(
     val note: String,
 )
 
-/** [fastest]：THSR／TRA／BUS／DRIVE */
+/** [fastest]：THSR／TRA／BUS／DRIVE；空字串＝查不到班次，都不標「最快」 */
 data class Compare(
     val fromCity: String,
     val toCity: String,
     val driveMin: Int,
     val options: List<CompareOption>,
     val fastest: String,
-)
+) {
+    /** 查不到班次（FR-HWY-04）：保留縣市與運具名稱（「台鐵・自強 139」→「台鐵」），不參與「最快」 */
+    fun withoutTrips() = copy(
+        options = options.map { CompareOption(it.mode, it.label.substringBefore("・"), null, null, null, "—") },
+        fastest = "",
+    )
+}
 
 /** [error] 不為 null 表示顯示的是快取（[updatedAt] 為快取時間） */
 data class HighwayResult(

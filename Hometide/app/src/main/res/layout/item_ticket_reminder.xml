@@ -69,7 +69,8 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:maxLines="1"
+                android:ellipsize="end"
+                android:maxLines="3"
                 android:textAppearance="@style/TextAppearance.Hometide.TicketRoute.Large"
                 android:textColor="@color/color_on_background" />
 
