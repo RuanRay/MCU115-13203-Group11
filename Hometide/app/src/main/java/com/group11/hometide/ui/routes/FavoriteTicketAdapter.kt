@@ -49,7 +49,7 @@ class FavoriteTicketAdapter(
     }
 
     @SuppressLint("ClickableViewAccessibility")
-    /** 橫向清單只在排版時決定高度：捲動後進場的車票可能是兩行站名、比較高，要重新量，否則底部被裁 */
+    /** 橫向清單只在排版時決定高度：捲動後進場的車票站名可能行數較多、比較高，要重新量，否則底部被裁 */
     override fun onViewAttachedToWindow(holder: Holder) {
         if (horizontal) holder.itemView.post { holder.itemView.requestLayout() }
     }
@@ -143,7 +143,7 @@ class FavoriteTicketAdapter(
         }
     }
 
-    /** 站名內不斷行（WORD JOINER），兩行時斷在「→」旁；單一站名比一行還長時系統仍會斷開 */
+    /** 站名內不斷行（WORD JOINER），換行時斷在「→」旁；單一站名比一行還長時系統仍會斷開 */
     private fun String.unbroken() = codePoints().toArray().joinToString("\u2060") { String(Character.toChars(it)) }
 
     private fun color(ctx: Context, id: Int) = ContextCompat.getColor(ctx, id)

@@ -36,13 +36,21 @@ class FavoriteTicketAdapterTest {
         assertEquals((width * 0.82f).toInt(), rv.getChildAt(0).width)
     }
 
-    /** 站名過長時換行，不可直接截斷（實作者 2026-12-25 選定最多兩行） */
+    /** 站名過長時換行，不可直接截斷，一般字體下兩行放得下 */
     @Test
     fun longStationNames_wrapToTwoLines() = onRow(listOf(card)) { rv, _ ->
         val text = rv.getChildAt(0).findViewById<TextView>(R.id.tvRouteStations)
         assertEquals(2, text.lineCount)
         assertEquals("第二行不可省略", 0, text.layout.getEllipsisCount(1))
         assertTrue((0 until text.lineCount).all { text.layout.getLineMax(it) <= text.width })
+    }
+
+    /** NFR-07：360dp 手機、字體 1.3 倍時需要三行，迄站仍要完整（實作者 2026-12-25 放寬為三行） */
+    @Test
+    fun longStationNames_notEllipsizedAtLargeFont() = onRow(listOf(card), fontScale = 1.3f) { rv, _ ->
+        val text = rv.getChildAt(0).findViewById<TextView>(R.id.tvRouteStations)
+        assertEquals("站名被省略", 0, (0 until text.lineCount).sumOf { text.layout.getEllipsisCount(it) })
+        assertEquals(3, text.lineCount)
     }
 
     /** 後面才出現的兩行車票比前面高時，清單要跟著變高，不可裁掉底部 */
@@ -64,8 +72,8 @@ class FavoriteTicketAdapterTest {
         }
     }
 
-    private fun row(base: Context, cards: List<FavoriteCard>): RecyclerView {
-        val config = Configuration(base.resources.configuration).apply { fontScale = 1f }
+    private fun row(base: Context, cards: List<FavoriteCard>, scale: Float = 1f): RecyclerView {
+        val config = Configuration(base.resources.configuration).apply { fontScale = scale }
         val ctx = ContextThemeWrapper(base.createConfigurationContext(config), R.style.Theme_Hometide)
         return RecyclerView(ctx).apply {
             layoutManager = LinearLayoutManager(ctx, RecyclerView.HORIZONTAL, false)
@@ -74,12 +82,12 @@ class FavoriteTicketAdapterTest {
         }
     }
 
-    private fun onRow(cards: List<FavoriteCard>, check: (RecyclerView, Int) -> Unit) {
+    private fun onRow(cards: List<FavoriteCard>, fontScale: Float = 1f, check: (RecyclerView, Int) -> Unit) {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         var error: Throwable? = null
         instrumentation.runOnMainSync {
             error = runCatching {
-                val rv = row(instrumentation.targetContext, cards)
+                val rv = row(instrumentation.targetContext, cards, fontScale)
                 val width = rv.layoutParams.width
                 rv.measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED))
                 rv.layout(0, 0, rv.measuredWidth, rv.measuredHeight)
